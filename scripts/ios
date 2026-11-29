@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# The one way to build, test and run NextStep on a simulator.
+#
+#   scripts/ios build                 compile only (no simulator booted)
+#   scripts/ios test                  full test suite on the one device
+#   scripts/ios test -only-testing:NextStepTests/AppContainerTests
+#   scripts/ios run                   boot, install and launch the app
+#   scripts/ios screenshot OUT.png    save the current screen
+#   scripts/ios devices               list the iPhone simulators available
+#   scripts/ios clean                 drop build/DD (the macro-plugin recovery)
+#   scripts/ios shutdown              shut every booted simulator down
+#
+# Override the device for one run with IOS_SIM_NAME="iPhone Air".
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+cd "$ROOT"
+
+PROJECT=NextStep.xcodeproj
+SCHEME=NextStep
+DD=build/DD
+LOG_DIR=build/logs
+BUNDLE_ID=intern.NextStep
+APP="$DD/Build/Products/Debug-iphonesimulator/NextStep.app"
+SIM_NAME=${IOS_SIM_NAME:-"iPhone 18 Pro"}
+
+die() { printf 'ios: %s\n' "$*" >&2; exit 1; }
+
+iphone_names() {
+  xcrun simctl list devices available \
+    | grep -oE '^ +iPhone[^(]*' \
+    | sed -E 's/^ +//; s/ +$//' \
+    | sort -u
+}
+
+# The single simulator this repo uses: pinned by name, never created, never cloned.
+device_udid() {
+  local line
+  line=$(xcrun simctl list devices available | grep -F "    $SIM_NAME (" | head -1)
+  if [ -z "$line" ]; then
+    printf 'ios: no simulator named "%s". iPhone simulators available:\n' "$SIM_NAME" >&2
+    iphone_names | sed 's/^/  /' >&2
+    die 'pick one with IOS_SIM_NAME=<name> and pin it in docs/agents/build.md'
+  fi
+  printf '%s' "$line" | sed -E 's/.*\(([0-9A-Fa-f-]{36})\).*/\1/'
+}
+
+run_xcodebuild() {
+  local log=$1
+  shift
+  mkdir -p "$LOG_DIR"
+  set +e
+  xcodebuild -project "$PROJECT" -scheme "$SCHEME" \
+    -destination "id=$(device_udid)" -derivedDataPath "$DD" "$@" >"$log" 2>&1
+  local status=$?
+  set -e
+  if [ "$status" -eq 0 ]; then
+    printf 'ok    %s  (%s)\n' "$*" "$log"
+  else
+    printf 'FAIL  %s  (%s)\n' "$*" "$log"
+    grep -E '(error|warning): ' "$log" | head -20 || true
+  fi
+  return "$status"
+}
+
+boot_device() {
+  local udid
+  udid=$(device_udid)
+  if ! xcrun simctl list devices booted | grep -q "$udid"; then
+    xcrun simctl boot "$udid"
+    xcrun simctl bootstatus "$udid" -b >/dev/null
+  fi
+  printf '%s' "$udid"
+}
+
+case "${1:-}" in
+  build)
+    run_xcodebuild "$LOG_DIR/build.log" -quiet build
+    ;;
+  test)
+    shift
+    run_xcodebuild "$LOG_DIR/test.log" -quiet -parallel-testing-enabled NO test "$@"
+    ;;
+  run)
+    run_xcodebuild "$LOG_DIR/build.log" -quiet build
+    udid=$(boot_device)
+    open -a "$(xcode-select -p)/Applications/Simulator.app" >/dev/null 2>&1 \
+      || printf 'ios: Simulator.app did not open; the app is still running headless\n' >&2
+    xcrun simctl install "$udid" "$APP"
+    printf 'launched %s on %s\n' "$BUNDLE_ID" "$SIM_NAME"
+    exec xcrun simctl launch "$udid" "$BUNDLE_ID"
+    ;;
+  screenshot)
+    shift
+    [ -n "${1:-}" ] || die 'usage: scripts/ios screenshot OUT.png'
+    mkdir -p "$(dirname "$1")"
+    xcrun simctl io "$(boot_device)" screenshot "$1"
+    ;;
+  devices)
+    iphone_names
+    ;;
+  clean)
+    rm -rf "$DD"
+    printf 'removed %s\n' "$DD"
+    ;;
+  shutdown)
+    xcrun simctl shutdown all
+    printf 'all simulators shut down\n'
+    ;;
+  *)
+    sed -n '2,14p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'
+    exit 1
+    ;;
+esac

@@ -121,14 +121,14 @@ flowchart LR
 ### 在模拟器运行
 
 1. 用 Xcode 打开 `NextStep.xcodeproj`。
-2. Scheme 选择 `NextStep`，destination 选择任一 iPhone 模拟器（iOS 27.0）。
+2. Scheme 选择 `NextStep`，destination 选择 `iPhone 18 Pro`（iOS 27.0）。
 3. `Cmd + R` 运行。首次启动是空状态；从「发现」粘贴 JD 或等待 Remotive 刷新即可开始。
 
-也可以在命令行构建：
+也可以在命令行构建与启动：
 
 ```bash
-xcodebuild -project NextStep.xcodeproj -scheme NextStep \
-  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build
+./scripts/ios build      # 只编译
+./scripts/ios run        # 编译、安装并启动到 iPhone 18 Pro
 ```
 
 ### 免费 Apple 账号说明
@@ -147,11 +147,10 @@ xcodebuild -project NextStep.xcodeproj -scheme NextStep \
 ## 测试命令
 
 ```bash
-xcodebuild -project NextStep.xcodeproj -scheme NextStep \
-  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' \
-  test
+./scripts/ios test
 ```
 
+- 构建、测试、启动与模拟器约定统一收在 `scripts/ios` 和 `docs/agents/build.md`；脚本固定使用 `iPhone 18 Pro`，不会额外创建或克隆模拟器。
 - 使用 Swift Testing；全部测试离线运行，网络相关用例通过注入的 `URLSession` + `URLProtocol` stub 完成。
 - 测试使用内存 SwiftData 容器、临时 `UserDefaults` suite 和可控时钟，不依赖真实网络、系统时钟或真实用户数据。
 - 覆盖领域模型、状态机全转换、匹配规则边界、词典解析、Remotive DTO/HTTP 映射、仓库 upsert/节流/缓存、选定的 ViewModel 行为，以及 Debug 清空演示数据。
