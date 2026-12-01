@@ -1,22 +1,22 @@
 # 架构与分层
 
-NextStep 是单 app target 的 SwiftUI 应用：一个 `ModelContainer`、一条主线程 `ModelContext`、一组仓库协议，以及按 `App / Features / Domain / Data / Core` 分层的目录。没有 SPM 模块，也没有第三方依赖。
+NextStep 是单 app target 的 SwiftUI 应用：一个 `ModelContainer`、一条主线程 `ModelContext`、一组仓库协议，以及按 `App / Presentation / Domain / Data / Core` 分层的目录。没有 SPM 模块，也没有第三方依赖。
 
 ## 依赖方向
 
 ```mermaid
 flowchart LR
-    App[App<br/>组合根 · 路由] --> Features[Features<br/>SwiftUI 页面 + ViewModel]
-    Features --> Domain[Domain<br/>模型 · 状态机 · 匹配 · 仓库协议]
+    App[App<br/>组合根 · 路由] --> Presentation[Presentation<br/>SwiftUI 页面 + ViewModel]
+    Presentation --> Domain[Domain<br/>模型 · 状态机 · 匹配 · 仓库协议]
     Data[Data<br/>SwiftData 仓库 · 来源 · 词典加载 · 刷新账本] --> Domain
     App --> Data
-    Features --> Core[Core<br/>LoadState · 日志 · 日期 · HTML 归一化]
+    Presentation --> Core[Core<br/>LoadState · 日志 · 日期 · HTML 归一化]
     Data --> Core
     Domain --> Core
 ```
 
-- `Domain` 不依赖 Features / Data / App；允许 `import SwiftData`（仅 `@Model` 声明），不 `import SwiftUI`。
-- `Features` 只依赖 `Domain` 的协议和值类型，不直接创建 Data 层实现。
+- `Domain` 不依赖 Presentation / Data / App；允许 `import SwiftData`（仅 `@Model` 声明），不 `import SwiftUI`。
+- `Presentation` 只依赖 `Domain` 的协议和值类型，不直接创建 Data 层实现。
 - `Data` 实现 `Domain` 的仓库与来源协议；SwiftData 只出现在这一层和 `@Model`。
 - `App` 是唯一的组合根：`NextStepApp` 创建 `AppContainer`，通过 SwiftUI environment 注入。
 
@@ -77,9 +77,9 @@ flowchart LR
 
 `+Layout` 只装配，不判定；`+Action` 只改状态，不画。一个方法一旦有了自己的状态，或长到超过一屏可读，它就是 component，该出成独立文件——否则 `+Layout` 会变成文件级的杂物桶。
 
-已判例（`Features/Applications/`）：`ApplicationDateFormatting`（5 个消费者）、`ApplicationNodeCopy`（6）、`ApplicationDeadlineWindow`（4）、`ApplicationListFilter`（5）出本目录；`ApplicationListBuilder`、`ApplicationJobPostingSummary`、`ApplicationsRoute` 只服务本屏，留。
+已判例（`Presentation/Applications/`）：`ApplicationDateFormatting`（5 个消费者）、`ApplicationNodeCopy`（6）、`ApplicationDeadlineWindow`（4）、`ApplicationListFilter`（5）出本目录；`ApplicationListBuilder`、`ApplicationJobPostingSummary`、`ApplicationsRoute` 只服务本屏，留。
 
-**公共目录就是表现层的根**：跨屏件平铺在层根下，不建子目录，不起第二个名字——`MatchAvailability.swift` 直接放在 `Features/` 改名后的那一层根上。根目录的名字已经是层名，所以「那一格叫什么」不需要回答：它不需要存在。`Core/` 不合格：它装「无业务概念的基础设施」，而跨屏的展示件带业务概念（画像门槛）和界面文案；同级新目录不合格：里面只有表现层的东西，不成层。
+**公共目录就是表现层的根**：跨屏件平铺在层根下，不建子目录，不起第二个名字——`MatchAvailability.swift` 直接放在表现层的根上。根目录的名字已经是层名，所以「那一格叫什么」不需要回答：它不需要存在。`Core/` 不合格：它装「无业务概念的基础设施」，而跨屏的展示件带业务概念（画像门槛）和界面文案；同级新目录不合格：里面只有表现层的东西，不成层。
 
 现判例两件：`MatchAvailability`（Discover + Applications 两屏）、`MatchScorePill`（同上，在 `CompactMatchSummary` 归入本屏目录之后）。
 

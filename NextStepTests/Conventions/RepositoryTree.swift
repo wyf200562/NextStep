@@ -14,13 +14,8 @@ enum RepositoryTree {
     /// The app target's source root: a doc's `Domain/` means `NextStep/Domain/`.
     static let app = root.appending(path: "NextStep")
 
-    /// Presentation until the rename lands, then `Presentation/`. Delete the fallback the day it does.
-    static var presentation: String {
-        for candidate in ["Presentation", "Features"] where isDirectory(app.appending(path: candidate)) {
-            return candidate
-        }
-        return "Features"
-    }
+    /// The presentation layer's directory: a doc's `Discover/` means `Presentation/Discover/`.
+    static let presentation = "Presentation"
 
     static func isDirectory(_ url: URL) -> Bool {
         var flag: ObjCBool = false

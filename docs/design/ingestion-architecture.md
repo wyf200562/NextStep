@@ -11,7 +11,7 @@ flowchart TB
         Container["AppContainer<br/>@Observable @MainActor"]
     end
 
-    subgraph FEATURES["Features · SwiftUI + ViewModel"]
+    subgraph PRESENTATION["Presentation · SwiftUI + ViewModel"]
         DV["DiscoverView"]
         DVM["DiscoverViewModel<br/>@Observable @MainActor"]
         MIV["ManualImportView"]
@@ -80,7 +80,7 @@ flowchart TB
 **边界约束**（源码与 ADR 0003 / 0004 一致）：
 
 - `JobSource` 只负责「取数 + 归一化」，不持久化、不节流；`JobRepository` 只负责「存 + 节流 + 错误」。
-- Features 只依赖 Domain 的协议和值类型，不直接构造 Data 层实现；ViewModel 不持有 `ModelContext`，也不使用 `@Query`。
+- Presentation 只依赖 Domain 的协议和值类型，不直接构造 Data 层实现；ViewModel 不持有 `ModelContext`，也不使用 `@Query`。
 - SwiftData 只出现在 Data 层与 `@Model` 声明；UI 和匹配永远不直接接触来源，来源也不接触 SwiftData。
 - 网络与解码在后台（`nonisolated` 来源），落库回主线程（`@MainActor` 仓库）；原始 error 只进 `os.Logger`，ViewModel 映射中文文案。
 
@@ -314,6 +314,6 @@ Data 层抛 typed error，ViewModel 经 `JobSourceError.message(for:fallback:)` 
 | Data | `ManualJobSource` | 表单输入校验、归一化、实习推断、标签去重 |
 | Data | `RefreshLedger` | 分源配额 / 间隔 / 成功时间，UserDefaults 持久化 |
 | Data | `ModelContainerFactory` / `SchemaV1` | 单容器、版本化 schema、迁移计划 |
-| Features | `DiscoverViewModel` | 缓存状态、刷新循环、派生分组、离线提示决策 |
-| Features | `ManualImportViewModel` | 表单状态、第一道校验、保存生命周期 |
-| Features | `JobDetailViewModel` | 缓存岗位查找、导入 CTA 去重状态 |
+| Presentation | `DiscoverViewModel` | 缓存状态、刷新循环、派生分组、离线提示决策 |
+| Presentation | `ManualImportViewModel` | 表单状态、第一道校验、保存生命周期 |
+| Presentation | `JobDetailViewModel` | 缓存岗位查找、导入 CTA 去重状态 |

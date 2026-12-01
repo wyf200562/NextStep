@@ -121,7 +121,7 @@ _Avoid_: Chip, SkillLabel
 _Avoid_: Application（那是申请记录）, 根视图（`RootTabView` 是视图，属表现层）
 
 **Presentation（表现层）**:
-SwiftUI 页面与 ViewModel 所在的层，只依赖 `Domain` 的协议和值类型。目录现名 `Features/`，改名已定、尚未执行。
+SwiftUI 页面与 ViewModel 所在的层，只依赖 `Domain` 的协议和值类型。
 _Avoid_: UI（容易被读成"不含 ViewModel"，已否）, Features（旧名）, 界面层
 
 **Domain（领域层）**:
