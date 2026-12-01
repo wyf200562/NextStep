@@ -92,7 +92,7 @@ struct JobDetailView: View {
             .padding(.bottom, 16)
         }
         .safeAreaInset(edge: .bottom) {
-            importCTA(viewModel) {
+            ImportCTABar(viewModel: viewModel) {
                 handleImportTapped(viewModel)
             }
         }
@@ -154,5 +154,238 @@ struct JobDetailView: View {
                 }
             }
         )
+    }
+}
+
+// MARK: - Cards
+
+struct DetailCard<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(Color(uiColor: .secondarySystemGroupedBackground))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(Color(uiColor: .separator).opacity(0.35), lineWidth: 0.5)
+            )
+    }
+}
+
+private struct JobHeaderCard: View {
+    let job: JobPosting
+
+    var body: some View {
+        DetailCard {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(job.companyName)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        Text(job.title)
+                            .font(.title2.bold())
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 8)
+                    SourceBadge(method: job.intakeMethod)
+                }
+
+                VStack(alignment: .leading, spacing: 7) {
+                    if let location = job.location, !location.isEmpty {
+                        fact(location, systemImage: "mappin.and.ellipse")
+                    }
+                    if let jobType = JobTypeOption.displayName(forJobType: job.jobType) {
+                        fact(jobType, systemImage: "briefcase")
+                    }
+                    if let publishedAt = job.publishedAt {
+                        fact(
+                            "发布于 \(ApplicationDateFormatting.monthDay(publishedAt))",
+                            systemImage: "calendar"
+                        )
+                    }
+                    if let salary = job.salary, !salary.isEmpty {
+                        fact(salary, systemImage: "banknote")
+                    }
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
+                if !job.tags.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(job.tags, id: \.self) { tag in
+                                Text(tag)
+                                    .font(.caption)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .background(Capsule().fill(Color(uiColor: .tertiarySystemFill)))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func fact(_ text: String, systemImage: String) -> some View {
+        Label {
+            Text(text)
+        } icon: {
+            Image(systemName: systemImage)
+                .foregroundStyle(Color.accentColor)
+        }
+    }
+}
+
+private struct SourceBadge: View {
+    let method: JobIntakeMethod
+
+    private var color: Color {
+        method == .remotive ? .secondary : .accentColor
+    }
+
+    var body: some View {
+        Text(method.displayName)
+            .font(.caption2.weight(.bold))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(Capsule().fill(color.opacity(0.13)))
+            .foregroundStyle(color)
+    }
+}
+
+private struct JobDescriptionCard: View {
+    let job: JobPosting
+    /// `nil` when no match result exists (profile gate or matching unavailable); plain text then.
+    let highlightSegments: [JDHighlightSegment]?
+
+    var body: some View {
+        DetailCard {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("岗位描述")
+                    .font(.headline)
+
+                if job.descriptionPlainText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Text("暂无 JD 正文")
+                        .foregroundStyle(.secondary)
+                } else if let highlightSegments {
+                    JDHighlightedText(segments: highlightSegments)
+                } else {
+                    Text(job.descriptionPlainText)
+                        .font(.body)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+}
+
+private struct JobSourceCard: View {
+    let job: JobPosting
+    let remotiveSampleCount: Int
+
+    private var remotiveSampleText: String {
+        remotiveSampleCount > 0
+            ? "数据来源 Remotive · 本机 \(remotiveSampleCount) 条样本之一"
+            : "数据来源 Remotive · 本机样本之一"
+    }
+
+    var body: some View {
+        DetailCard {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("来源")
+                    .font(.headline)
+
+                switch job.intakeMethod {
+                case .remotive:
+                    Text(remotiveSampleText)
+                        .font(.subheadline)
+                    Text("本机样本不代表 Remotive 全量岗位。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                case .manual:
+                    Text("手动导入")
+                        .font(.subheadline)
+                    Text("这条岗位由你粘贴 JD 导入，仅保存在本机。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                case .url:
+                    Text("链接导入")
+                        .font(.subheadline)
+                }
+
+                if let jobURL = job.jobURL {
+                    Link(destination: jobURL) {
+                        Label("打开原岗位", systemImage: "arrow.up.right.square")
+                    }
+                    .font(.subheadline.weight(.semibold))
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Import CTA
+
+private struct ImportCTABar: View {
+    let viewModel: JobDetailViewModel
+    let onTap: () -> Void
+
+    var body: some View {
+        VStack(spacing: 8) {
+            if case .viewExisting = viewModel.importAction {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("已有进行中的申请")
+                            .font(.subheadline.weight(.semibold))
+                        Text("不会重复创建记录")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 8)
+                    Button("查看", action: onTap)
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                }
+            } else {
+                if viewModel.importRequiresConfirmation {
+                    Text("此岗位已有已结束的申请，导入会新建一条记录。")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
+                Button(action: onTap) {
+                    HStack(spacing: 8) {
+                        if viewModel.isImporting {
+                            ProgressView()
+                                .tint(.white)
+                        }
+                        Text(viewModel.importRequiresConfirmation ? "再次导入为申请" : "导入为申请")
+                            .font(.headline)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 13)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(Color.accentColor)
+                    )
+                    .foregroundStyle(Color.white)
+                }
+                .buttonStyle(.plain)
+                .disabled(viewModel.isImporting)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+        .background(.bar)
     }
 }
