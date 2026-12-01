@@ -58,18 +58,32 @@ flowchart LR
 
 `Application` 的公司、职位、链接、地点是快照，即使关联的 `JobPosting` 被删除仍可完整显示。`UserProfile` 由仓库 fetch-or-create 保证单例。
 
-## 目录速查
+## 文件归属
 
-```text
-NextStep/
-  App/          NextStepApp、AppContainer、RootTabView、AppRouter
-  Features/     Overview、Applications、ApplicationDetail、StatusHistory、
-                Discover、JobDetail、ManualImport、Profile
-  Domain/       5 个 @Model、ApplicationStateMachine、Matching、JobSource 协议、仓库协议
-  Data/         SchemaV1、SwiftData 仓库、Remotive/Manual 来源、词典加载、RefreshLedger
-  Core/         LoadState、DateProvider、HTMLTextNormalizer、AppLogger
-  Resources/    技能词典、方向词典、地点词典 JSON
-```
+判据不看「这是不是业务规则」，看**几个消费者**。按顺序问三句，第一句有答案就停：
+
+1. **两个以上屏在用** → 提进公共目录，独立文件。
+2. **只一屏在用，且是 UI，或只喂这段 UI 的类型** → 本屏目录内一个独立文件，一个文件一个 component。
+3. **只一屏在用，且是堆在 View 里的方法** → 同目录 `View+职责.swift`，用 extension 拆。
+
+消费者数一次 `grep` 就能拿到，不需要讨论「算不算业务判断」。
+
+大文件先认病灶再拆，两种病灶两副药：
+
+| 病灶 | 判别 | 药 |
+|---|---|---|
+| 组件堆 | `grep -c "private struct .*: View"` 高（`DiscoverView` 10 个） | 每个 component 一个文件，留在本屏目录 |
+| 方法堆 | `grep -c "private func.*some View"` 高（`ApplicationDetailView` 6 个） | `View+Layout.swift`、`View+Action.swift` |
+
+`+Layout` 只装配，不判定；`+Action` 只改状态，不画。一个方法一旦有了自己的状态，或长到超过一屏可读，它就是 component，该出成独立文件——否则 `+Layout` 会变成文件级的杂物桶。
+
+已判例（`Features/Applications/`）：`ApplicationDateFormatting`（5 个消费者）、`ApplicationNodeCopy`（6）、`ApplicationDeadlineWindow`（4）、`ApplicationListFilter`（5）出本目录；`ApplicationListBuilder`、`ApplicationJobPostingSummary`、`ApplicationsRoute` 只服务本屏，留。
+
+公共目录的具体位置（`Core/` 下新增子目录，还是同级新目录）本次未定。
+
+## 目录
+
+一行一个目录的清单在 [README 的分层表](../../README.md#架构与分层)，这里不重复。要让文件落对地方，看上面「文件归属」；「不装什么」由 `NextStepTests/Conventions/` 的测试守着，违反会让 `scripts/ios test` 变红。
 
 ## 并发与错误
 
