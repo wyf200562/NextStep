@@ -77,13 +77,13 @@ flowchart LR
 
 `+Layout` 只装配，不判定；`+Action` 只改状态，不画。一个方法一旦有了自己的状态，或长到超过一屏可读，它就是 component，该出成独立文件——否则 `+Layout` 会变成文件级的杂物桶。
 
-已判例（`Presentation/Applications/`）：`ApplicationDateFormatting`（5 个消费者）、`ApplicationNodeCopy`（6）、`ApplicationDeadlineWindow`（4）、`ApplicationListFilter`（5）出本目录；`ApplicationListBuilder`、`ApplicationJobPostingSummary`、`ApplicationsRoute` 只服务本屏，留。
+已判例并已执行（原在 `Presentation/Applications/`）：`ApplicationDeadlineWindow` 下沉到 `Domain/`——它装的是 ADR-0005 的截止窗口，不是展示；`ApplicationNodeCopy`、`ApplicationDateFormatting`、`ApplicationListFilter` 的枚举上到层根；`ApplicationListFilter` 里的 `isActive` / `isEnded` 归 `Domain/ApplicationStatus`。同批被反方向检查揪出来的还有 `ApplicationStatusBadge`、`TagFlowLayout`：被两屏组合进各自界面，按同一条规则上了根。`ApplicationListBuilder`、`ApplicationJobPostingSummary`、`ApplicationsRoute` 只服务本屏，留。
 
 **公共目录就是表现层的根**：跨屏件平铺在层根下，不建子目录，不起第二个名字——`MatchAvailability.swift` 直接放在表现层的根上。根目录的名字已经是层名，所以「那一格叫什么」不需要回答：它不需要存在。`Core/` 不合格：它装「无业务概念的基础设施」，而跨屏的展示件带业务概念（画像门槛）和界面文案；同级新目录不合格：里面只有表现层的东西，不成层。
 
-现判例四件：`MatchAvailability`（Discover + Applications）、`MatchScorePill`（同）、`MatchCardPresenter`（同，`CompactMatchSummary` 归入本屏目录后由一屏变两屏）、`MatchBand+Display`（同，给 `Domain` 的 `MatchBand` 加配色）。
+层根现在九件，共同点是「没有独属某一屏」：`MatchAvailability`、`MatchScorePill`、`MatchCardPresenter`、`MatchBand+Display`（匹配展示，Discover + Applications）、`ApplicationNodeCopy`、`ApplicationStatusBadge`（申请行与看板行共用）、`ApplicationDateFormatting`（三屏）、`ApplicationListFilter`（枚举被 App 路由与两屏共用）、`TagFlowLayout`（Discover 与 Profile 的标签流）。
 
-层根的位置由 `NextStepTests/Conventions/PresentationLayoutTests` 守着：层根下的 `.swift` 只被一个屏引用、或没有任何屏引用，都会变红。反方向（屏目录里的类型被两屏引用）暂时没检查——`Presentation/Applications/` 里还有几件已判未搬的文件，检查会红在它们身上，等那批搬完再补上。
+层根与屏目录之间由 `NextStepTests/Conventions/PresentationLayoutTests` 双向守着：层根下的 `.swift` 只被一个屏引用、或没有屏引用，变红；屏目录里的类型被另一个屏引用，也变红。**导航不算组合**：被两处推入或弹出的屏（`ApplicationDetailView` 被两个 Tab 推入、`StatusHistorySheet` 从详情弹出）仍然属于它自己的目录，搬到根反而把它从所属功能里摘走。入口屏的名字以 `View` / `Sheet` / `Controller` 结尾，检查跳过这些名字；不叫这些名字却被两屏用到，说明它没有自己的屏——那正是共享零件的样子。
 
 ## 目录
 
