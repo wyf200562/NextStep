@@ -199,7 +199,7 @@ flowchart LR
 - [岗位摄入与数据流](docs/design/ingestion.md)
 - [申请生命周期与概览派生](docs/design/application-lifecycle.md)
 - [表现层与界面决策](docs/design/presentation.md)
-- 架构决策记录：[ADR 0001](docs/adr/0001-single-target-layered-folders.md)、[ADR 0002](docs/adr/0002-swiftdata-models-as-domain-model.md)、[ADR 0003](docs/adr/0003-job-ingestion-seam.md)、[ADR 0004](docs/adr/0004-presentation-boundaries.md)
+- 架构决策记录：[ADR 0001](docs/adr/0001-single-target-layered-folders.md)、[ADR 0002](docs/adr/0002-swiftdata-models-as-domain-model.md)、[ADR 0003](docs/adr/0003-job-ingestion-seam.md)、[ADR 0004](docs/adr/0004-presentation-boundaries.md)、[ADR 0005](docs/adr/0005-deadline-is-the-next-node.md)、[ADR 0006](docs/adr/0006-layer-names-are-roles.md)
 - 领域术语表：[GLOSSARY.md](GLOSSARY.md)
 
 ## License
