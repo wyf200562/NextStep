@@ -62,20 +62,29 @@ flowchart LR
 
 判据不看「这是不是业务规则」，看**几个消费者**。按顺序问三句，第一句有答案就停：
 
-1. **两个以上屏在用** → 提进公共目录，独立文件。
-2. **只一屏在用，且是 UI，或只喂这段 UI 的类型** → 本屏目录内一个独立文件，一个文件一个 component。
-3. **只一屏在用，且是堆在 View 里的方法** → 同目录 `View+职责.swift`，用 extension 拆。
+1. **两个以上屏在用** → 提进层根，独立文件。
+2. **只一屏在用，且要那一屏的 ViewModel 才成立** → 同目录 `View+职责.swift`，用 extension 拆。
+3. **只一屏在用，且自己就是一件 UI**（只吃数据值或闭包）→ 本屏 `Component`，一件一文件。
 
-消费者数一次 `grep` 就能拿到，不需要讨论「算不算业务判断」。
+第 2 与第 3 的分界不靠「够不够独立」这种话，靠一句能 `grep` 的话：**这个件里出不出现本屏的 `XxxViewModel`**。出现，它就是那一屏的一部分（样本头、筛选、分组、刷新提示），进 `+职责`；不出现，它是一块能搬到别处的 UI（卡片、行、徽章、空态），进 `Component`。
+
+一个屏 = 一个 `View` 类型 = 一个主文件；摊开是 `屏/XView.swift` + `XView+职责.swift`。把屏的装配拆成同级散文件不算拆好：读代码时看不出哪些文件属于同一个屏。`Component` 是屏自己的抽屉，不是第二个 `Shared`——层根不允许出现 `Component`。
+
+两条代价要认：
+
+- 跨文件的 extension 读不到 `private`，被扩展读的 `@State` / `@Environment` 由 `private` 变 `internal`。状态仍留在主文件，扩展只读不写。
+- `Component` 里的件仍然只属于这一屏。同一个 card 被两屏用到，它该上层根，不该两边各放一份。
 
 大文件先认病灶再拆，两种病灶两副药：
 
 | 病灶 | 判别 | 药 |
 |---|---|---|
-| 组件堆 | `grep -c "private struct .*: View"` 高（`DiscoverView` 10 个） | 每个 component 一个文件，留在本屏目录 |
-| 方法堆 | `grep -c "private func.*some View"` 高（`ApplicationDetailView` 6 个） | `View+Layout.swift`、`View+Action.swift` |
+| 组件堆 | 屏里出现 `private struct …: View` | 按上面第 2 / 3 条分家 |
+| 方法堆 | `grep -cE "private (func|var).*some View"` 高 | `View+职责.swift`，一个职责一个文件 |
 
-`+Layout` 只装配，不判定；`+Action` 只改状态，不画。一个方法一旦有了自己的状态，或长到超过一屏可读，它就是 component，该出成独立文件——否则 `+Layout` 会变成文件级的杂物桶。
+`+职责` 的文件名要说清它装什么（`+Header`、`+Sections`、`+States`、`+Bindings`），不是笼统的 `+Layout`。`+Action` 是唯一按「改状态」命名的例外：它不画东西，只把按钮的意图交给 ViewModel。
+
+这一轮按上面的分法拆过一遍，各处落点即判例：`DiscoverView` 的 16 个内嵌件里，7 个读本屏 ViewModel 的进了 `DiscoverView+Header` / `+Filter` / `+Sections` / `+States`，9 个只吃数据的进了 `Discover/Component`；`JobMatchSection` 的 6 个、`JobDetailView` 的 5 个（含通用的 `DetailCard`）全部自足，一并进 `Discover/Component`；`ManualImportView` 的表单和 `JobDetailView` 的导入条要本屏 ViewModel，成了 `+Form` / `+ImportCTA`；`AboutView` 那个 DEBUG section 自成一件，进 `Profile/Component`。方法堆三处按职责拆：`DashboardView` 的 `+Agenda` / `+Progress` / `+RecentUpdates` / `+Chrome`，`ApplicationDetailView` 的 `+Content` / `+Rounds` / `+States` / `+Bindings`，`ProfileView` 的 `+Form` / `+Actions`。
 
 已判例并已执行（原在 `Presentation/Applications/`）：`ApplicationDeadlineWindow` 下沉到 `Domain/`——它装的是 ADR-0005 的截止窗口，不是展示；`ApplicationNodeCopy`、`ApplicationDateFormatting`、`ApplicationListFilter` 的枚举上到层根；`ApplicationListFilter` 里的 `isActive` / `isEnded` 归 `Domain/ApplicationStatus`。同批被反方向检查揪出来的还有 `ApplicationStatusBadge`、`TagFlowLayout`：被两屏组合进各自界面，按同一条规则上了根。`ApplicationListBuilder`、`ApplicationJobPostingSummary`、`ApplicationsRoute` 只服务本屏，留。
 
@@ -83,7 +92,7 @@ flowchart LR
 
 层根现在九件，共同点是「没有独属某一屏」：`MatchAvailability`、`MatchScorePill`、`MatchCardPresenter`、`MatchBand+Display`（匹配展示，Discover + Applications）、`ApplicationNodeCopy`、`ApplicationStatusBadge`（申请行与看板行共用）、`ApplicationDateFormatting`（三屏）、`ApplicationListFilter`（枚举被 App 路由与两屏共用）、`TagFlowLayout`（Discover 与 Profile 的标签流）。
 
-层根与屏目录之间由 `NextStepTests/Conventions/PresentationLayoutTests` 双向守着：层根下的 `.swift` 只被一个屏引用、或没有屏引用，变红；屏目录里的类型被另一个屏引用，也变红。**导航不算组合**：被两处推入或弹出的屏（`ApplicationDetailView` 被两个 Tab 推入、`StatusHistorySheet` 从详情弹出）仍然属于它自己的目录，搬到根反而把它从所属功能里摘走。入口屏的名字以 `View` / `Sheet` / `Controller` 结尾，检查跳过这些名字；不叫这些名字却被两屏用到，说明它没有自己的屏——那正是共享零件的样子。
+层根与屏目录之间由 `NextStepTests/Conventions/PresentationLayoutTests` 双向守着：层根下的 `.swift` 只被一个屏引用、或没有屏引用，变红；屏目录里的类型被另一个屏引用，也变红。屏内那三分法另有四条：屏里出现内嵌的 `private struct …: View` 变红（它没归位），`Component` 下的文件不是恰好一个 `View` 变红，`Component` 下的文件提到本屏 `XxxViewModel` 变红（它不是独立 UI），层根出现 `Component` 目录变红。**导航不算组合**：被两处推入或弹出的屏（`ApplicationDetailView` 被两个 Tab 推入、`StatusHistorySheet` 从详情弹出）仍然属于它自己的目录，搬到根反而把它从所属功能里摘走。入口屏的名字以 `View` / `Sheet` / `Controller` 结尾，检查跳过这些名字；不叫这些名字却被两屏用到，说明它没有自己的屏——那正是共享零件的样子。
 
 ## 目录
 
