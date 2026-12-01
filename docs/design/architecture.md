@@ -81,9 +81,9 @@ flowchart LR
 
 **公共目录就是表现层的根**：跨屏件平铺在层根下，不建子目录，不起第二个名字——`MatchAvailability.swift` 直接放在表现层的根上。根目录的名字已经是层名，所以「那一格叫什么」不需要回答：它不需要存在。`Core/` 不合格：它装「无业务概念的基础设施」，而跨屏的展示件带业务概念（画像门槛）和界面文案；同级新目录不合格：里面只有表现层的东西，不成层。
 
-现判例两件：`MatchAvailability`（Discover + Applications 两屏）、`MatchScorePill`（同上，在 `CompactMatchSummary` 归入本屏目录之后）。
+现判例四件：`MatchAvailability`（Discover + Applications）、`MatchScorePill`（同）、`MatchCardPresenter`（同，`CompactMatchSummary` 归入本屏目录后由一屏变两屏）、`MatchBand+Display`（同，给 `Domain` 的 `MatchBand` 加配色）。
 
-层根与屏目录之间的位置由 `NextStepTests/Conventions/` 守着：层根下的 `.swift` 若只被一个屏目录引用就变红（它该进本屏目录），屏目录里的类型若被两个以上屏目录引用也变红（它该上根）。
+层根的位置由 `NextStepTests/Conventions/PresentationLayoutTests` 守着：层根下的 `.swift` 只被一个屏引用、或没有任何屏引用，都会变红。反方向（屏目录里的类型被两屏引用）暂时没检查——`Presentation/Applications/` 里还有几件已判未搬的文件，检查会红在它们身上，等那批搬完再补上。
 
 ## 目录
 
