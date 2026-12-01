@@ -53,6 +53,18 @@ struct PresentationLayoutTests {
         }
     }
 
+    /// A component written inline is a component without a home. `DiscoverView` carried sixteen of
+    /// them behind a 774-line file; nobody could see the shape of the screen for the parts.
+    @Test func noComponentIsWrittenInline() {
+        let pattern = #"(?m)^private struct \w+: View"#
+        for file in RepositoryTree.sourceFiles(in: RepositoryTree.presentation) {
+            for line in RepositoryTree.numberedLines(of: file)
+            where line.text.range(of: pattern, options: .regularExpression) != nil {
+                Issue.record("\(RepositoryTree.relative(file)):\(line.number) 内嵌 View——一个 component 一个文件，放在用它的那一屏目录里")
+            }
+        }
+    }
+
     /// A folder named for how it is used rather than for what it holds becomes the next dumping
     /// ground: every file whose home is unclear gets dropped in it. `Shared/` was that folder.
     @Test func theLayerRootKeepsNoSharedByNameFolder() {

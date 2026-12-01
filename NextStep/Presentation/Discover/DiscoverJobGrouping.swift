@@ -39,7 +39,7 @@ enum DiscoverJobGrouping {
             let match = matches[job.identityKey]
             let eligibility = match?.eligibility
                 ?? fallbackEligibility[job.identityKey]
-                ?? storedJobTypeEligibility(for: job)
+                ?? MatchingEngine.jobTypeEligibility(jobType: job.jobType, title: job.title)
             items.append(DiscoverJobItem(job: job, match: match, eligibility: eligibility))
         }
 
@@ -58,35 +58,6 @@ enum DiscoverJobGrouping {
         ineligible.sort(by: ineligiblePrecedes)
 
         return DiscoverJobGroups(eligible: eligible, ineligible: ineligible)
-    }
-
-    /// Gate-independent eligibility for a posting when no match result is available.
-    ///
-    /// Only the job-type rule can be evaluated without the lexicon; location mismatches require a
-    /// `MatchResult` (or the provider's gate-independent eligibility map).
-    static func storedJobTypeEligibility(for job: JobPosting) -> Eligibility {
-        let normalizedType = MatchingTextNormalizer.normalize(job.jobType ?? "")
-            .replacingOccurrences(of: "-", with: "_")
-            .replacingOccurrences(of: " ", with: "_")
-
-        switch normalizedType {
-        case "internship", "intern", "实习":
-            return .eligible
-        case "full_time", "fulltime", "permanent", "全职",
-             "contract", "contractor", "合同",
-             "freelance", "freelancer", "自由职业",
-             "part_time", "parttime", "兼职":
-            return .ineligible(reason: .notInternship)
-        default:
-            break
-        }
-
-        let normalizedTitle = MatchingTextNormalizer.normalize(job.title)
-        for alias in ["intern", "interns", "internship", "internships", "实习"]
-        where MatchingTextNormalizer.containsAlias(alias, in: normalizedTitle) {
-            return .eligible
-        }
-        return .eligible
     }
 
     // MARK: - Ordering

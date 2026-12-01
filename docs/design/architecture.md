@@ -72,10 +72,16 @@ flowchart LR
 
 | 病灶 | 判别 | 药 |
 |---|---|---|
-| 组件堆 | `grep -c "private struct .*: View"` 高（`DiscoverView` 10 个） | 每个 component 一个文件，留在本屏目录 |
-| 方法堆 | `grep -c "private func.*some View"` 高（`ApplicationDetailView` 6 个） | `View+Layout.swift`、`View+Action.swift` |
+| 组件堆 | `grep -c "private struct .*: View"` 大于 0 | 每个 component 一个文件，留在本屏目录 |
+| 方法堆 | `grep -cE "private (func\|var) .*some View"` 数到六七个 | 同类型另开 `View+Layout.swift`、`View+Action.swift` |
+
+第一行现在由测试守：`PresentationLayoutTests` 里出现任何 `private struct …: View` 就变红，不必等到 review 才发现一个 774 行的文件里藏了十六个组件。
 
 `+Layout` 只装配，不判定；`+Action` 只改状态，不画。一个方法一旦有了自己的状态，或长到超过一屏可读，它就是 component，该出成独立文件——否则 `+Layout` 会变成文件级的杂物桶。
+
+拆到另一个文件的代价要认：extension 读不到 `private` 的 `@State` / `@Environment`，所以被 `+Layout` 读的那些成员从 `private` 变成 `internal`。这是「同一个类型的布局另开文件」的固有成本，不因此把状态挪进布局文件——状态留在主文件，布局文件只读它。
+
+已执行的一次性清算（#28 之后的一批）：`DiscoverView`（16 个内嵌组件）、`JobMatchSection`（6）、`JobDetailView`（5）、`ManualImportView`（1）、`AboutView`（1，DEBUG-only，文件里保留 `#if DEBUG` 包住）拆成一件一文件；`DashboardView`、`ApplicationDetailView`、`ProfileView` 三个方法堆拆出 `+Layout`，`ProfileView` 的两个 `添加` 动作另开 `+Action`。拆完 `grep -c "private struct .*: View"` 在表现层返回 0。
 
 已判例并已执行（原在 `Presentation/Applications/`）：`ApplicationDeadlineWindow` 下沉到 `Domain/`——它装的是 ADR-0005 的截止窗口，不是展示；`ApplicationNodeCopy`、`ApplicationDateFormatting`、`ApplicationListFilter` 的枚举上到层根；`ApplicationListFilter` 里的 `isActive` / `isEnded` 归 `Domain/ApplicationStatus`。同批被反方向检查揪出来的还有 `ApplicationStatusBadge`、`TagFlowLayout`：被两屏组合进各自界面，按同一条规则上了根。`ApplicationListBuilder`、`ApplicationJobPostingSummary`、`ApplicationsRoute` 只服务本屏，留。
 

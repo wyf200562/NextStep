@@ -109,7 +109,7 @@ nonisolated struct MatchingEngine: Sendable {
             jobLocation: job.location,
             lexicon: lexicon.locationLexicon
         )
-        let jobTypeEvaluation = evaluateJobType(jobType: job.jobType, title: title)
+        let jobTypeEvaluation = Self.jobTypeEvaluation(jobType: job.jobType, title: title)
 
         let components = MatchComponents(
             skills: skillScore,
@@ -174,7 +174,7 @@ nonisolated struct MatchingEngine: Sendable {
             jobLocation: job.location,
             lexicon: lexicon.locationLexicon
         )
-        let jobType = evaluateJobType(
+        let jobType = Self.jobTypeEvaluation(
             jobType: job.jobType,
             title: MatchingTextNormalizer.normalize(job.title)
         )
@@ -416,7 +416,7 @@ nonisolated struct MatchingEngine: Sendable {
         let outcome: JobTypeOutcome
     }
 
-    private func evaluateJobType(jobType: String?, title: String) -> JobTypeEvaluation {
+    private static func jobTypeEvaluation(jobType: String?, title: String) -> JobTypeEvaluation {
         let normalizedType = MatchingTextNormalizer.normalize(jobType ?? "")
         let key = normalizedType
             .replacingOccurrences(of: "-", with: "_")
@@ -443,11 +443,22 @@ nonisolated struct MatchingEngine: Sendable {
         return JobTypeEvaluation(component: 5, outcome: .unknown)
     }
 
-    private func titleIndicatesInternship(_ normalizedTitle: String) -> Bool {
+    private static func titleIndicatesInternship(_ normalizedTitle: String) -> Bool {
         MatchingTextNormalizer.indicatesInternshipInTitle(normalizedTitle)
     }
 
     // MARK: - Result helpers
+
+    /// Gate-independent eligibility from the job type alone — what the Discover list uses when no
+    /// match result exists. Same table as `jobTypeEvaluation`, so the two cannot drift.
+    ///
+    /// `unknown` counts as eligible: an unrecognised type is not evidence against the applicant.
+    static func jobTypeEligibility(jobType: String?, title: String) -> Eligibility {
+        switch jobTypeEvaluation(jobType: jobType, title: title).outcome {
+        case .internship, .unknown: .eligible
+        case .nonInternship: .ineligible(reason: .notInternship)
+        }
+    }
 
     private func eligibility(
         jobType: JobTypeEvaluation,
