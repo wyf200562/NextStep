@@ -81,15 +81,16 @@ flowchart LR
     Data --> Core
 ```
 
-| 层 | 职责 | 代表文件 |
-|---|---|---|---|---|
-| App | 组合根、路由、根 tab | `NextStep/App/AppContainer.swift` |
-| Features | 页面、ViewModel、纯展示 helper | `NextStep/Features/Discover/DiscoverViewModel.swift` |
-| Domain | 5 个 `@Model`、状态机、匹配引擎、仓库/来源协议 | `NextStep/Domain/Matching/MatchingEngine.swift` |
-| Data | SwiftData 仓库、Remotive/手动来源、词典加载、刷新账本 | `NextStep/Data/Repositories/SwiftDataJobRepository.swift` |
-| Core | 无业务依赖的基础设施 | `NextStep/Core/LoadState.swift` |
+| 层 | 职责 | 不装什么 | 代表文件 |
+|---|---|---|---|
+| App | 组合根、路由、根 tab | 业务规则；它只装配和路由 | `NextStep/App/AppContainer.swift` |
+| Features | 页面、ViewModel、只服务一屏的 helper | 仓库实现；只依赖 `Domain` 的协议 | `NextStep/Features/Discover/DiscoverViewModel.swift` |
+| Domain | 5 个 `@Model`、状态机、匹配引擎、仓库/来源协议 | SwiftUI；网络 | `NextStep/Domain/Matching/MatchingEngine.swift` |
+| Data | SwiftData 仓库实现、Remotive 与手动来源、词典加载、刷新账本 | SwiftUI；业务判定 | `NextStep/Data/Repositories/SwiftDataJobRepository.swift` |
+| Core | 无业务依赖的基础设施 | 任何业务概念 | `NextStep/Core/LoadState.swift` |
+| Resources | 技能、方向、地点词典 JSON | 代码 | — |
 
-依赖方向为 **Features → Domain ← Data**，`App` 通过协议在组合根注入实现；`Domain` 不依赖 SwiftUI，也不依赖持久化容器。详细说明见 [架构与分层](docs/design/architecture.md)。
+依赖方向为 **Features → Domain ← Data**，`App` 通过协议在组合根注入实现；`Domain` 不依赖 SwiftUI，也不依赖持久化容器。详细说明见 [架构与分层](docs/design/architecture.md)，放新文件的判据见其中的「文件归属」；表里「不装什么」那一列由 `NextStepTests/Conventions/` 的测试守着。
 
 ## 三个关键取舍
 
