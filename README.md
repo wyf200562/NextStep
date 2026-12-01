@@ -84,7 +84,7 @@ flowchart LR
 | 层 | 职责 | 不装什么 | 代表文件 |
 |---|---|---|---|
 | App | 组合根、路由、根 tab | 业务规则；它只装配和路由 | `NextStep/App/AppContainer.swift` |
-| Presentation | 页面、ViewModel、只服务一屏的 helper | 仓库实现；只依赖 `Domain` 的协议 | `NextStep/Presentation/Discover/DiscoverViewModel.swift` |
+| Presentation | 页面与 ViewModel；一屏一套四件（View / ViewModel / Components / Helpers），跨屏件在 `Presentation/Common/` | 仓库实现；只依赖 `Domain` 的协议 | `NextStep/Presentation/Discover/DiscoverViewModel.swift` |
 | Domain | 5 个 `@Model`、状态机、匹配引擎、仓库/来源协议 | SwiftUI；网络 | `NextStep/Domain/Matching/MatchingEngine.swift` |
 | Data | SwiftData 仓库实现、Remotive 与手动来源、词典加载、刷新账本 | SwiftUI；业务判定 | `NextStep/Data/Repositories/SwiftDataJobRepository.swift` |
 | Core | 无业务依赖的基础设施 | 任何业务概念 | `NextStep/Core/LoadState.swift` |

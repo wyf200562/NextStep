@@ -1,5 +1,21 @@
 import Foundation
 
+/// Date and time copy, in the one place: application rows and the detail shell, and the overview's
+/// day labels. Every function takes the calendar or formats with the same `zh_CN` locale.
+
+/// Shared Chinese date formatting for application rows and the detail shell.
+enum ApplicationDateFormatting {
+    private static let locale = Locale(identifier: "zh_CN")
+
+    static func monthDay(_ date: Date) -> String {
+        date.formatted(.dateTime.month().day().locale(locale))
+    }
+
+    static func monthDayTime(_ date: Date) -> String {
+        date.formatted(.dateTime.month().day().hour().minute().locale(locale))
+    }
+}
+
 /// Presentation formatting for overview dates. Pure and calendar-injected so rows stay consistent
 /// with the builder's day windows.
 enum DashboardFormatting {

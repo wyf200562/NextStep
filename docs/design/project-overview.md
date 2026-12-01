@@ -59,7 +59,7 @@ README.md 面向首次接触项目的人，重点是产品功能、截图、运�
 | 目录 | 职责 | 代表文件 |
 |---|---|---|
 | `NextStep/App` | 组合根、启动状态、根 Tab、跨 tab 路由 | `NextStepApp.swift`、`AppContainer.swift`、`RootTabView.swift`、`AppRouter.swift` |
-| `NextStep/Presentation` | SwiftUI 页面、ViewModel、纯展示 helper；按 Overview / Applications / Discover / Profile 等子目录组织 | `Presentation/Discover/DiscoverViewModel.swift`、`Presentation/Applications/ApplicationListBuilder.swift` |
+| `NextStep/Presentation` | SwiftUI 页面与 ViewModel；一屏一套四件（View / ViewModel / Components / Helpers），跨屏件进 `Presentation/Common/` | `Presentation/Discover/DiscoverViewModel.swift`、`Presentation/Common/MatchPresentation.swift` |
 | `NextStep/Domain` | 5 个 `@Model`、七态状态机、匹配引擎、岗位来源与仓库协议 | `Domain/Models/Application.swift`、`Domain/ApplicationStateMachine.swift`、`Domain/Matching/MatchingEngine.swift` |
 | `NextStep/Data` | SwiftData 仓库、Remotive / 手动来源、DTO、词典加载、刷新账本、容器工厂 | `Data/Repositories/SwiftDataJobRepository.swift`、`Data/Sources/RemotiveJobSource.swift` |
 | `NextStep/Core` | 无业务依赖的基础设施：加载状态、日期、HTML 归一化、URL 校验、日志 | `Core/LoadState.swift`、`Core/DateProvider.swift`、`Core/AppLogger.swift` |
