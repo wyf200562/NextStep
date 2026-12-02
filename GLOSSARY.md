@@ -113,3 +113,29 @@ _Avoid_: MatchCalculator, Matcher
 **技能标签**:
 匹配解释中表示一项技能的小标签，分“已匹配/缺失”两种状态；是展示元素，不是领域实体。
 _Avoid_: Chip, SkillLabel
+
+### 代码分层
+
+**App（组合根）**:
+应用的入口与装配处：`NextStepApp` 创建 `AppContainer`，把仓库、来源、匹配服务和路由装好后注入 SwiftUI environment。
+_Avoid_: Application（那是申请记录）, 根视图（`RootTabView` 是视图，属表现层）
+
+**Presentation（表现层）**:
+SwiftUI 页面与 ViewModel 所在的层，只依赖 `Domain` 的协议和值类型。
+_Avoid_: UI（容易被读成"不含 ViewModel"，已否）, Features（旧名）, 界面层
+
+**Domain（领域层）**:
+模型的形状与业务规则所在层：`@Model`、状态机、匹配引擎、仓库与来源协议。
+_Avoid_: 业务层, Model 层, Core（Core 无业务依赖）
+
+**Data（数据层）**:
+`Domain` 协议在本机的实现：SwiftData 仓库、Remotive 与手动来源、词典加载、刷新账本。
+_Avoid_: 数据库层, 持久层（来源与词典不属于持久化）
+
+**Core（基础设施层）**:
+无业务概念的基础设施：`LoadState`、`DateProvider`、`HTMLTextNormalizer`、`AppLogger`、`WebURL`。
+_Avoid_: 公共层, Utils
+
+**Resources（资源目录）**:
+技能、方向、地点词典的 JSON 数据，不含代码。
+_Avoid_: Assets（`Assets.xcassets` 装的是图和颜色）

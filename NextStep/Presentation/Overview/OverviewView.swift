@@ -1,6 +1,5 @@
 import SwiftData
 import SwiftUI
-import UIKit
 
 /// 概览 tab: the action-first dashboard.
 ///

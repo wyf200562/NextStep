@@ -1,22 +1,22 @@
 # 架构与分层
 
-NextStep 是单 app target 的 SwiftUI 应用：一个 `ModelContainer`、一条主线程 `ModelContext`、一组仓库协议，以及按 `App / Features / Domain / Data / Core` 分层的目录。没有 SPM 模块，也没有第三方依赖。
+NextStep 是单 app target 的 SwiftUI 应用：一个 `ModelContainer`、一条主线程 `ModelContext`、一组仓库协议，以及按 `App / Presentation / Domain / Data / Core` 分层的目录。没有 SPM 模块，也没有第三方依赖。
 
 ## 依赖方向
 
 ```mermaid
 flowchart LR
-    App[App<br/>组合根 · 路由] --> Features[Features<br/>SwiftUI 页面 + ViewModel]
-    Features --> Domain[Domain<br/>模型 · 状态机 · 匹配 · 仓库协议]
+    App[App<br/>组合根 · 路由] --> Presentation[Presentation<br/>SwiftUI 页面 + ViewModel]
+    Presentation --> Domain[Domain<br/>模型 · 状态机 · 匹配 · 仓库协议]
     Data[Data<br/>SwiftData 仓库 · 来源 · 词典加载 · 刷新账本] --> Domain
     App --> Data
-    Features --> Core[Core<br/>LoadState · 日志 · 日期 · HTML 归一化]
+    Presentation --> Core[Core<br/>LoadState · 日志 · 日期 · HTML 归一化]
     Data --> Core
     Domain --> Core
 ```
 
-- `Domain` 不依赖 Features / Data / App；允许 `import SwiftData`（仅 `@Model` 声明），不 `import SwiftUI`。
-- `Features` 只依赖 `Domain` 的协议和值类型，不直接创建 Data 层实现。
+- `Domain` 不依赖 Presentation / Data / App；允许 `import SwiftData`（仅 `@Model` 声明），不 `import SwiftUI`。
+- `Presentation` 只依赖 `Domain` 的协议和值类型，不直接创建 Data 层实现。
 - `Data` 实现 `Domain` 的仓库与来源协议；SwiftData 只出现在这一层和 `@Model`。
 - `App` 是唯一的组合根：`NextStepApp` 创建 `AppContainer`，通过 SwiftUI environment 注入。
 
@@ -58,18 +58,36 @@ flowchart LR
 
 `Application` 的公司、职位、链接、地点是快照，即使关联的 `JobPosting` 被删除仍可完整显示。`UserProfile` 由仓库 fetch-or-create 保证单例。
 
-## 目录速查
+## 文件归属
 
-```text
-NextStep/
-  App/          NextStepApp、AppContainer、RootTabView、AppRouter
-  Features/     Overview、Applications、ApplicationDetail、StatusHistory、
-                Discover、JobDetail、ManualImport、Profile
-  Domain/       5 个 @Model、ApplicationStateMachine、Matching、JobSource 协议、仓库协议
-  Data/         SchemaV1、SwiftData 仓库、Remotive/Manual 来源、词典加载、RefreshLedger
-  Core/         LoadState、DateProvider、HTMLTextNormalizer、AppLogger
-  Resources/    技能词典、方向词典、地点词典 JSON
-```
+判据不看「这是不是业务规则」，看**几个消费者**。按顺序问三句，第一句有答案就停：
+
+1. **两个以上屏在用** → 提进公共目录，独立文件。
+2. **只一屏在用，且是 UI，或只喂这段 UI 的类型** → 本屏目录内一个独立文件，一个文件一个 component。
+3. **只一屏在用，且是堆在 View 里的方法** → 同目录 `View+职责.swift`，用 extension 拆。
+
+消费者数一次 `grep` 就能拿到，不需要讨论「算不算业务判断」。
+
+大文件先认病灶再拆，两种病灶两副药：
+
+| 病灶 | 判别 | 药 |
+|---|---|---|
+| 组件堆 | `grep -c "private struct .*: View"` 高（`DiscoverView` 10 个） | 每个 component 一个文件，留在本屏目录 |
+| 方法堆 | `grep -c "private func.*some View"` 高（`ApplicationDetailView` 6 个） | `View+Layout.swift`、`View+Action.swift` |
+
+`+Layout` 只装配，不判定；`+Action` 只改状态，不画。一个方法一旦有了自己的状态，或长到超过一屏可读，它就是 component，该出成独立文件——否则 `+Layout` 会变成文件级的杂物桶。
+
+已判例（`Presentation/Applications/`）：`ApplicationDateFormatting`（5 个消费者）、`ApplicationNodeCopy`（6）、`ApplicationDeadlineWindow`（4）、`ApplicationListFilter`（5）出本目录；`ApplicationListBuilder`、`ApplicationJobPostingSummary`、`ApplicationsRoute` 只服务本屏，留。
+
+**公共目录就是表现层的根**：跨屏件平铺在层根下，不建子目录，不起第二个名字——`MatchAvailability.swift` 直接放在表现层的根上。根目录的名字已经是层名，所以「那一格叫什么」不需要回答：它不需要存在。`Core/` 不合格：它装「无业务概念的基础设施」，而跨屏的展示件带业务概念（画像门槛）和界面文案；同级新目录不合格：里面只有表现层的东西，不成层。
+
+现判例四件：`MatchAvailability`（Discover + Applications）、`MatchScorePill`（同）、`MatchCardPresenter`（同，`CompactMatchSummary` 归入本屏目录后由一屏变两屏）、`MatchBand+Display`（同，给 `Domain` 的 `MatchBand` 加配色）。
+
+层根的位置由 `NextStepTests/Conventions/PresentationLayoutTests` 守着：层根下的 `.swift` 只被一个屏引用、或没有任何屏引用，都会变红。反方向（屏目录里的类型被两屏引用）暂时没检查——`Presentation/Applications/` 里还有几件已判未搬的文件，检查会红在它们身上，等那批搬完再补上。
+
+## 目录
+
+一行一个目录的清单在 [README 的分层表](../../README.md#架构与分层)，这里不重复。要让文件落对地方，看上面「文件归属」；「不装什么」由 `NextStepTests/Conventions/` 的测试守着，违反会让 `scripts/ios test` 变红。
 
 ## 并发与错误
 

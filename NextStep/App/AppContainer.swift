@@ -90,7 +90,7 @@ final class AppContainer {
 
     /// Debug-only: returns the store to a first-launch state and clears the refresh ledger.
     ///
-    /// Features call this instead of constructing a Data-layer resetter with the `ModelContext`.
+    /// Presentation calls this instead of constructing a Data-layer resetter with the `ModelContext`.
     func resetDemoData() throws {
         try DemoDataResetter(context: modelContext, refreshLedger: refreshLedger).reset()
     }

@@ -59,7 +59,7 @@ README.md 面向首次接触项目的人，重点是产品功能、截图、运�
 | 目录 | 职责 | 代表文件 |
 |---|---|---|
 | `NextStep/App` | 组合根、启动状态、根 Tab、跨 tab 路由 | `NextStepApp.swift`、`AppContainer.swift`、`RootTabView.swift`、`AppRouter.swift` |
-| `NextStep/Features` | SwiftUI 页面、ViewModel、纯展示 helper；按 Overview / Applications / Discover / Profile 等子目录组织 | `Features/Discover/DiscoverViewModel.swift`、`Features/Applications/ApplicationListBuilder.swift` |
+| `NextStep/Presentation` | SwiftUI 页面、ViewModel、纯展示 helper；按 Overview / Applications / Discover / Profile 等子目录组织 | `Presentation/Discover/DiscoverViewModel.swift`、`Presentation/Applications/ApplicationListBuilder.swift` |
 | `NextStep/Domain` | 5 个 `@Model`、七态状态机、匹配引擎、岗位来源与仓库协议 | `Domain/Models/Application.swift`、`Domain/ApplicationStateMachine.swift`、`Domain/Matching/MatchingEngine.swift` |
 | `NextStep/Data` | SwiftData 仓库、Remotive / 手动来源、DTO、词典加载、刷新账本、容器工厂 | `Data/Repositories/SwiftDataJobRepository.swift`、`Data/Sources/RemotiveJobSource.swift` |
 | `NextStep/Core` | 无业务依赖的基础设施：加载状态、日期、HTML 归一化、URL 校验、日志 | `Core/LoadState.swift`、`Core/DateProvider.swift`、`Core/AppLogger.swift` |
@@ -68,7 +68,7 @@ README.md 面向首次接触项目的人，重点是产品功能、截图、运�
 
 按当前工作区统计，`NextStep/` 下约有 107 个 Swift 文件、1.08 万行；`NextStepTests/` 约有 45 个 Swift 文件、1.03 万行（来源：本次调研对仓库文件的 `find` / `wc -l` 统计，不属于文档既有结论）。
 
-依赖方向为 **Features → Domain ← Data**，`App` 同时依赖 Features 与 Data，`Core` 被各层共享；`Domain` 允许 `import SwiftData`（仅 `@Model` 声明），但不 `import SwiftUI`，也不持有持久化容器（来源：docs/design/architecture.md；docs/adr/0002-swiftdata-models-as-domain-model.md）。
+依赖方向为 **Presentation → Domain ← Data**，`App` 同时依赖 Presentation 与 Data，`Core` 被各层共享；`Domain` 允许 `import SwiftData`（仅 `@Model` 声明），但不 `import SwiftUI`，也不持有持久化容器（来源：docs/design/architecture.md；docs/adr/0002-swiftdata-models-as-domain-model.md）。
 
 ## 5. 核心领域模型与关键概念
 
@@ -127,9 +127,9 @@ JobSource（Remotive / 手动粘贴 / 未来 URL）
 
 - `AppContainer` 是唯一的组合根，持有 `ModelContainer`、三个仓库、`JobSourceFactory`、`RefreshLedger`、`MatchService` 与 `AppRouter`；容器创建失败时启动页显示阻塞式中文错误页并可重试（来源：NextStep/App/AppContainer.swift:12；NextStep/App/AppRootView.swift）。
 - `AppRouter` 不是 ViewModel，只持有 `selectedTab` 和最多一个 `pendingRoute`，每个 tab 自己的 `NavigationStack` 路径仍由 View 持有（来源：NextStep/App/AppRouter.swift:6-18）。
-- 概览与申请列表直接用 `@Query` 加纯函数派生，不配 ViewModel（来源：NextStep/Features/Overview/OverviewView.swift:14；NextStep/Features/Applications/ApplicationsView.swift:8）。
+- 概览与申请列表直接用 `@Query` 加纯函数派生，不配 ViewModel（来源：NextStep/Presentation/Overview/OverviewView.swift:14；NextStep/Presentation/Applications/ApplicationsView.swift:8）。
 - 有异步加载、表单或多步操作的页面使用 `@Observable @MainActor` ViewModel；ViewModel 不持有 `ModelContext`（来源：docs/adr/0004-presentation-boundaries.md；docs/design/architecture.md）。
-- 状态历史是唯一 UIKit 页面，使用 `UIViewController` + `UITableViewDiffableDataSource`，无 ViewModel（来源：docs/adr/0004-presentation-boundaries.md；NextStep/Features/StatusHistory/StatusHistoryViewController.swift:11）。
+- 状态历史是唯一 UIKit 页面，使用 `UIViewController` + `UITableViewDiffableDataSource`，无 ViewModel（来源：docs/adr/0004-presentation-boundaries.md；NextStep/Presentation/StatusHistory/StatusHistoryViewController.swift:11）。
 
 ## 7. 主要功能与用户流程
 
@@ -139,23 +139,23 @@ JobSource（Remotive / 手动粘贴 / 未来 URL）
 
 ### 申请追踪
 
-1. 在概览或申请列表点「添加申请」，通过编辑表单创建记录；创建时在同一保存里写入初始 `StatusChange`（来源：docs/design/application-lifecycle.md；NextStep/Features/Applications/ApplicationEditorView.swift）。
+1. 在概览或申请列表点「添加申请」，通过编辑表单创建记录；创建时在同一保存里写入初始 `StatusChange`（来源：docs/design/application-lifecycle.md；NextStep/Presentation/Applications/ApplicationEditorView.swift）。
 2. 在申请详情推进七态状态机；允许跳级，回退和重新打开需要二次确认，非法转换抛 `ApplicationTransitionError`（来源：NextStep/Domain/ApplicationStateMachine.swift；docs/design/application-lifecycle.md）。
 3. 在详情里维护 `deadline`、备注和面试轮次；保存更早的轮次会把指针前移（来源：NextStep/Domain/Models/Application.swift:85）。
-4. 状态历史 sheet 以 diffable data source 展示 from → to、时间与备注（来源：NextStep/Features/StatusHistory/StatusHistoryViewController.swift）。
+4. 状态历史 sheet 以 diffable data source 展示 from → to、时间与备注（来源：NextStep/Presentation/StatusHistory/StatusHistoryViewController.swift）。
 
 ### 岗位发现
 
-1. Discover 先读本地缓存，再按 6 小时 TTL 与滚动 24 小时最多 4 次、两次至少间隔 60 秒的配额刷新 Remotive（来源：NextStep/Features/Discover/DiscoverViewModel.swift:45；NextStep/Data/Throttling/RefreshLedger.swift:11-13）。
-2. 刷新失败时按是否有缓存分成琥珀色非阻塞提示与全屏阻塞提示；无缓存时提供重试与粘贴 JD 兜底（来源：docs/design/ingestion.md；NextStep/Features/Discover/DiscoverView.swift）。
-3. 列表按 eligibility 分组展示；可切换「只看实习」，该过滤只影响展示（来源：NextStep/Features/Discover/DiscoverViewModel.swift）。
+1. Discover 先读本地缓存，再按 6 小时 TTL 与滚动 24 小时最多 4 次、两次至少间隔 60 秒的配额刷新 Remotive（来源：NextStep/Presentation/Discover/DiscoverViewModel.swift:45；NextStep/Data/Throttling/RefreshLedger.swift:11-13）。
+2. 刷新失败时按是否有缓存分成琥珀色非阻塞提示与全屏阻塞提示；无缓存时提供重试与粘贴 JD 兜底（来源：docs/design/ingestion.md；NextStep/Presentation/Discover/DiscoverView.swift）。
+3. 列表按 eligibility 分组展示；可切换「只看实习」，该过滤只影响展示（来源：NextStep/Presentation/Discover/DiscoverViewModel.swift）。
 4. 粘贴 JD 是独立来源，不消耗 Remotive 配额；标题含 intern / 实习时自动识别为实习（来源：docs/design/ingestion.md；NextStep/Data/Sources/ManualJobSource.swift）。
 
 ### 匹配与导入申请
 
 1. 岗位详情调用 `MatchService` 现算 `MatchResult`，展示分数、分档、四项分项、匹配/缺失技能与原因（来源：docs/design/matching-engine.md）。
 2. 画像门槛为至少 3 个可解析技能 + 至少 1 个目标方向；不足时显示「完善画像后查看匹配」，但岗位仍可浏览和导入（来源：NextStep/Domain/Matching/MatchingEngine.swift:19-46）。
-3. 导入前检查已有申请：进行中的申请只提供「查看」，终态岗位才允许再次导入（来源：docs/design/application-lifecycle.md；NextStep/Features/Discover/JobDetailViewModel.swift:145）。
+3. 导入前检查已有申请：进行中的申请只提供「查看」，终态岗位才允许再次导入（来源：docs/design/application-lifecycle.md；NextStep/Presentation/Discover/JobDetailViewModel.swift:145）。
 
 ### 跨 tab 跳转
 
@@ -167,7 +167,7 @@ JobSource（Remotive / 手动粘贴 / 未来 URL）
 - 应用使用磁盘上的单一 store；测试与 Preview 使用 `isStoredInMemoryOnly: true`（来源：NextStep/Data/Persistence/ModelContainerFactory.swift；NextStep/App/AppContainer.swift）。
 - 删除规则：申请级联删除轮次与状态历史；删除岗位只把 `Application.jobPosting` 置空，快照字段仍保留（来源：docs/design/architecture.md；NextStep/Domain/Models/Application.swift）。
 - 刷新配额持久化在 `UserDefaults`，按获取方式分源维护；测试注入临时 suite 避免污染应用数据（来源：docs/design/ingestion.md；NextStep/App/AppContainer.swift）。
-- Debug 构建提供「清空演示数据」，删除五类记录并重置刷新配额；该入口位于 `#if DEBUG` 内（来源：NextStep/Features/Profile/AboutView.swift:29；NextStep/Data/Persistence/DemoDataResetter.swift）。
+- Debug 构建提供「清空演示数据」，删除五类记录并重置刷新配额；该入口位于 `#if DEBUG` 内（来源：NextStep/Presentation/Profile/AboutView.swift:29；NextStep/Data/Persistence/DemoDataResetter.swift）。
 - 网络只用于 Remotive 公共 API：`GET https://remotive.com/api/remote-jobs`，无鉴权、无后端、无账号体系（来源：NextStep/Data/Sources/RemotiveJobSource.swift:10；README.md）。
 
 ## 9. 测试情况
@@ -184,7 +184,7 @@ JobSource（Remotive / 手动粘贴 / 未来 URL）
 ### 版本与进行中的工作
 
 - 仓库有 `v1.0` 标签，提交历史共 107 个 commit，最早提交为 2026-11-05，当前 HEAD 为 2026-11-26 的 PR #15 合并（来源：git log / git tag）。
-- 最近两条集成线是 `integration/deadline-as-next-node`（把 Deadline 收敛为唯一下一节点，ticket 25-28）和 `integration/12-single-paste-entry`（统一粘贴 JD 入口：无岗位时一张卡，有岗位时收进工具栏）（来源：git log；NextStep/Features/Discover/DiscoverView.swift:27-38）。
+- 最近两条集成线是 `integration/deadline-as-next-node`（把 Deadline 收敛为唯一下一节点，ticket 25-28）和 `integration/12-single-paste-entry`（统一粘贴 JD 入口：无岗位时一张卡，有岗位时收进工具栏）（来源：git log；NextStep/Presentation/Discover/DiscoverView.swift:27-38）。
 - README 仍把 Discover、岗位详情匹配、申请详情标为截图占位，需要在模拟器手动走查后替换（来源：README.md；docs/images/ 目录）。
 
 ### v1 已知限制

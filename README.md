@@ -73,23 +73,24 @@ NextStep 面向同时处理多份实习投递的求职者：一边记录申请�
 
 ```mermaid
 flowchart LR
-    App[App<br/>NextStepApp · AppContainer · Router] --> Features[Features<br/>SwiftUI 页面 + ViewModel]
-    Features --> Domain["Domain<br/>@Model · 状态机 · 匹配 · 仓库协议"]
+    App[App<br/>NextStepApp · AppContainer · Router] --> Presentation[Presentation<br/>SwiftUI 页面 + ViewModel]
+    Presentation --> Domain["Domain<br/>@Model · 状态机 · 匹配 · 仓库协议"]
     Data[Data<br/>SwiftData 仓库 · JobSource · 词典加载 · RefreshLedger] --> Domain
     App --> Data
-    Features --> Core[Core<br/>LoadState · DateProvider · HTML 归一化 · Logger]
+    Presentation --> Core[Core<br/>LoadState · DateProvider · HTML 归一化 · Logger]
     Data --> Core
 ```
 
-| 层 | 职责 | 代表文件 |
-|---|---|---|---|---|
-| App | 组合根、路由、根 tab | `NextStep/App/AppContainer.swift` |
-| Features | 页面、ViewModel、纯展示 helper | `NextStep/Features/Discover/DiscoverViewModel.swift` |
-| Domain | 5 个 `@Model`、状态机、匹配引擎、仓库/来源协议 | `NextStep/Domain/Matching/MatchingEngine.swift` |
-| Data | SwiftData 仓库、Remotive/手动来源、词典加载、刷新账本 | `NextStep/Data/Repositories/SwiftDataJobRepository.swift` |
-| Core | 无业务依赖的基础设施 | `NextStep/Core/LoadState.swift` |
+| 层 | 职责 | 不装什么 | 代表文件 |
+|---|---|---|---|
+| App | 组合根、路由、根 tab | 业务规则；它只装配和路由 | `NextStep/App/AppContainer.swift` |
+| Presentation | 页面、ViewModel、只服务一屏的 helper | 仓库实现；只依赖 `Domain` 的协议 | `NextStep/Presentation/Discover/DiscoverViewModel.swift` |
+| Domain | 5 个 `@Model`、状态机、匹配引擎、仓库/来源协议 | SwiftUI；网络 | `NextStep/Domain/Matching/MatchingEngine.swift` |
+| Data | SwiftData 仓库实现、Remotive 与手动来源、词典加载、刷新账本 | SwiftUI；业务判定 | `NextStep/Data/Repositories/SwiftDataJobRepository.swift` |
+| Core | 无业务依赖的基础设施 | 任何业务概念 | `NextStep/Core/LoadState.swift` |
+| Resources | 技能、方向、地点词典 JSON | 代码 | — |
 
-依赖方向为 **Features → Domain ← Data**，`App` 通过协议在组合根注入实现；`Domain` 不依赖 SwiftUI，也不依赖持久化容器。详细说明见 [架构与分层](docs/design/architecture.md)。
+依赖方向为 **Presentation → Domain ← Data**，`App` 通过协议在组合根注入实现；`Domain` 不依赖 SwiftUI，也不依赖持久化容器。详细说明见 [架构与分层](docs/design/architecture.md)，放新文件的判据见其中的「文件归属」；表里「不装什么」那一列由 `NextStepTests/Conventions/` 的测试守着。
 
 ## 三个关键取舍
 
@@ -198,7 +199,7 @@ flowchart LR
 - [岗位摄入与数据流](docs/design/ingestion.md)
 - [申请生命周期与概览派生](docs/design/application-lifecycle.md)
 - [表现层与界面决策](docs/design/presentation.md)
-- 架构决策记录：[ADR 0001](docs/adr/0001-single-target-layered-folders.md)、[ADR 0002](docs/adr/0002-swiftdata-models-as-domain-model.md)、[ADR 0003](docs/adr/0003-job-ingestion-seam.md)、[ADR 0004](docs/adr/0004-presentation-boundaries.md)
+- 架构决策记录：[ADR 0001](docs/adr/0001-single-target-layered-folders.md)、[ADR 0002](docs/adr/0002-swiftdata-models-as-domain-model.md)、[ADR 0003](docs/adr/0003-job-ingestion-seam.md)、[ADR 0004](docs/adr/0004-presentation-boundaries.md)、[ADR 0005](docs/adr/0005-deadline-is-the-next-node.md)、[ADR 0006](docs/adr/0006-layer-names-are-roles.md)
 - 领域术语表：[GLOSSARY.md](GLOSSARY.md)
 
 ## License

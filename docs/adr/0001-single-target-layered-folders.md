@@ -1,5 +1,7 @@
 # 单 app target + 分层目录，不拆 SPM 模块
 
+> **Status**：层名部分被 [ADR-0006](0006-layer-names-are-roles.md) 取代（`Features` → `Presentation`）；单 target、不拆 SPM 的决策不变。
+
 NextStep v1 只保留一个 app target，代码按 `App / Features / Domain / Data / Core` 目录分层，依赖方向为 Features → Domain ← Data，跨层依赖通过协议在组合根注入。没有拆成本地 SPM 包：在 30 天、约 100 小时的预算里，包配置、资源加载和 Preview 的成本高于编译器强制边界带来的收益；目录、协议和 review 已经能表达架构，未来要抽包时 `Domain/` 可以原样搬走。
 
 ## Considered Options

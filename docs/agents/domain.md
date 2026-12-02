@@ -49,3 +49,5 @@ If the concept you need isn't in the glossary yet, that's a signal: either you'r
 If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:
 
 > _Contradicts ADR-0007 (event-sourced orders), but worth reopening because…_
+
+An ADR's body is a snapshot of its moment, not a spec: the paths, layer names and type names it spells out may have been superseded since. Check them against the current tree and docs before acting, and surface any mismatch as above.
