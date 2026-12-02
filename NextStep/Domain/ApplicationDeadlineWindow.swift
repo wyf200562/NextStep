@@ -1,12 +1,20 @@
 import Foundation
 
 /// The single home for the upcoming boundary (ADR-0005 decisions 6 and 7).
+///
+/// Left on the main actor like the `Application` it reads; only the day count is `nonisolated`, so
+/// the list filter's Chinese label can quote it without hopping actors.
 enum ApplicationDeadlineWindow {
-    /// `[now, today+8 00:00)`. Lower bound is an instant, upper bound a day boundary — intentional.
-    /// Returns an empty range if the calendar cannot compute the upper bound.
+    /// How many days "接下来" covers, counting today. The window's upper bound and the filter's
+    /// label both read this, so a change here cannot leave 「接下来 7 天」 lying.
+    nonisolated static let upcomingDayCount = 7
+
+    /// `[now, today + 8 days 00:00)` while the count is 7. Lower bound is an instant, upper bound a
+    /// day boundary — intentional. Returns an empty range if the calendar cannot compute the upper
+    /// bound.
     static func window(now: Date, calendar: Calendar) -> Range<Date> {
         let today = calendar.startOfDay(for: now)
-        guard let upperBound = calendar.date(byAdding: .day, value: 8, to: today),
+        guard let upperBound = calendar.date(byAdding: .day, value: upcomingDayCount + 1, to: today),
               upperBound > now
         else {
             return now..<now

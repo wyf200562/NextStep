@@ -10,9 +10,7 @@ import Testing
 /// home follows its type, not its own file). It catches a whole file in the wrong place, which is the
 /// failure the rule is about — not an exact dependency graph.
 ///
-/// Deliberately absent: the mirror check ("a type in a screen folder must have one screen"). Four
-/// files in `Applications/` are known to cross screens and their move is a separate, already-decided
-/// piece of work; the check lands with it, when it can be green rather than allowlisted.
+/// Deliberately absent: nothing. Both directions of the rule are checked below.
 ///
 /// No `@testable import NextStep`: these read the source tree, not the module.
 @Suite("Presentation layout")
@@ -30,6 +28,28 @@ struct PresentationLayoutTests {
                     "\(name): 只被 \(consumers[0]) 一个屏用，它该进那个屏目录")
             #expect(consumers.count > 0,
                     "\(name): 没有任何屏在用，删掉它，或它该在某屏目录里")
+        }
+    }
+
+    /// The mirror: a screen folder keeps what its own screen composes. A type used by two screens
+    /// is a shared component and belongs at the layer root — `Shared/` was this failure wearing a
+    /// folder name.
+    ///
+    /// Navigation is not composition. A screen reached from two places (`ApplicationDetailView` is
+    /// pushed by both tabs, `StatusHistorySheet` is opened from the detail) is still one screen,
+    /// owned by its own folder; moving it to the root would take it away from the feature it is.
+    /// Entry points are named `…View` / `…Sheet` / `…Controller`, so those names are skipped. A
+    /// type not named like an entry point and used by two screens has no screen of its own, which
+    /// is exactly the shape of a component that belongs at the root.
+    @Test func aScreenFolderKeepsOnlyWhatItsOwnScreenComposes() {
+        for screen in screenFolders {
+            for file in files(in: Self.layerRoot.appending(path: screen), recursive: true) {
+                let types = declaredTypes(in: file).filter { !isEntryPoint($0) }
+                guard !types.isEmpty else { continue }
+                let others = screens(using: types, declaredIn: file).filter { $0 != screen }
+                #expect(others.isEmpty,
+                        "\(RepositoryTree.relative(file)): \(types.joined(separator: "、")) 被 \(others.joined(separator: "、")) 也在用，而它不是入口屏——它该上层根")
+            }
         }
     }
 
@@ -81,6 +101,11 @@ struct PresentationLayoutTests {
             guard let found = Range(match.range(at: 1), in: body) else { return nil }
             return String(body[found])
         }
+    }
+
+    /// `ApplicationDetailView`, `ApplicationEditorView`, `StatusHistorySheet`, `DiscoverView`.
+    private func isEntryPoint(_ name: String) -> Bool {
+        ["View", "Sheet", "Controller"].contains { name.hasSuffix($0) }
     }
 
     /// Which screen folders mention any of these types, ignoring the file that declares them.
