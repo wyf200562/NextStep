@@ -27,4 +27,21 @@ nonisolated enum ApplicationStatus: String, CaseIterable, Identifiable, Sendable
         case .withdrawn: "已撤"
         }
     }
+
+    /// Wishlist, applied, OA, and interview are still in play for the 进行中 filter.
+    var isActive: Bool {
+        switch self {
+        case .wishlist, .applied, .oa, .interview: true
+        case .offer, .rejected, .withdrawn: false
+        }
+    }
+
+    /// Rejected and withdrawn are the finished states for the 已结束 filter, and the reason a
+    /// finished application has no deadline node to show.
+    var isEnded: Bool {
+        switch self {
+        case .rejected, .withdrawn: true
+        case .wishlist, .applied, .oa, .interview, .offer: false
+        }
+    }
 }

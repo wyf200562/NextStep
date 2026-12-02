@@ -124,6 +124,14 @@ _Avoid_: Application（那是申请记录）, 根视图（`RootTabView` 是视�
 SwiftUI 页面与 ViewModel 所在的层，只依赖 `Domain` 的协议和值类型。
 _Avoid_: UI（容易被读成"不含 ViewModel"，已否）, Features（旧名）, 界面层
 
+**屏（Screen）**:
+一个 `View` 类型，对应的文件是 `XView.swift`；它下面可能还有 `XViewModel` / `XComponents` / `XHelpers`，一套最多四件，同屏共用的就这几件。
+_Avoid_: 页面（和 tab 混）, 模块（那是层的名字）
+
+**Common（跨屏件目录）**:
+`Presentation/Common/`：两个以上屏在用的展示件落在这里。门槛是消费者数量，不是「不知道放哪」。
+_Avoid_: Shared（旧名，已否）, Utils, Helpers（那是单屏的件）
+
 **Domain（领域层）**:
 模型的形状与业务规则所在层：`@Model`、状态机、匹配引擎、仓库与来源协议。
 _Avoid_: 业务层, Model 层, Core（Core 无业务依赖）
