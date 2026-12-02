@@ -60,30 +60,51 @@ flowchart LR
 
 ## 文件归属
 
-判据不看「这是不是业务规则」，看**几个消费者**。按顺序问三句，第一句有答案就停：
+判据不看「这是不是业务规则」，看**几个消费者**。屏是目录，目录里一套四件：`XView`（屏）、`XViewModel`（状态）、`XComponents`（子组件）、`XHelpers`（派生、格式化、文案）。缺的那件不建空文件。
 
-1. **两个以上屏在用** → 提进公共目录，独立文件。
-2. **只一屏在用，且是 UI，或只喂这段 UI 的类型** → 本屏目录内一个独立文件，一个文件一个 component。
-3. **只一屏在用，且是堆在 View 里的方法** → 同目录 `View+职责.swift`，用 extension 拆。
+```text
+Presentation/
+├── Common/                            两个以上屏在用
+│   ├── CommonComponents.swift         跨屏视图：状态徽章、分数胶囊、技能流
+│   ├── ApplicationPresentation.swift  申请节点、节点文案、列表筛选
+│   ├── MatchPresentation.swift        匹配可用性、分档着色、卡片文案
+│   ├── DateFormatting.swift           日期文案（申请、看板）
+│   └── JobTypeOption.swift            岗位类型选项
+├── Discover/                          一个功能一个目录
+│   ├── DiscoverView.swift             ┐
+│   ├── DiscoverViewModel.swift        │ 发现屏这一套
+│   ├── DiscoverComponents.swift       │
+│   ├── DiscoverHelpers.swift          ┘
+│   ├── JobDetailView.swift            ┐
+│   ├── JobDetailViewModel.swift       │ 岗位详情屏这一套
+│   ├── JobDetailComponents.swift      │
+│   ├── JobDetailHelpers.swift         ┘
+│   ├── ManualImportView.swift           手动导入屏：没有 helper 就不建那一件
+│   ├── ManualImportViewModel.swift
+│   ├── ManualImportComponents.swift
+│   ├── DiscoverTabView.swift            壳：tab 与导航栈
+│   └── DiscoverRoute.swift              壳：路由枚举
+└── …
+```
 
-消费者数一次 `grep` 就能拿到，不需要讨论「算不算业务判断」。
+三句话，第一句有答案就停：
 
-大文件先认病灶再拆，两种病灶两副药：
+1. **两个以上屏在用** → `Presentation/Common/`。带业务概念的展示件也算，所以不进 `Core/`——那一层不装业务。
+2. **只一屏用，本身就是界面里的一件** → 那一屏的 `XComponents.swift`。卡片、行、徽章、空态都在这里，一件不占一个文件。
+3. **只一屏用，不是界面** → 那一屏的 `XHelpers.swift`。派生、分组、格式化、中文文案、只被本屏读的枚举。
 
-| 病灶 | 判别 | 药 |
-|---|---|---|
-| 组件堆 | `grep -c "private struct .*: View"` 高（`DiscoverView` 10 个） | 每个 component 一个文件，留在本屏目录 |
-| 方法堆 | `grep -c "private func.*some View"` 高（`ApplicationDetailView` 6 个） | `View+Layout.swift`、`View+Action.swift` |
+「屏」是那个 `View` 类型，不是目录：`Presentation/Discover/` 里放着三个屏（发现、岗位详情、手动导入），靠文件名看出哪四个是一套。文件名就是类型名，`grep -l JobDetailViewModel` 直接落到文件上。
 
-`+Layout` 只装配，不判定；`+Action` 只改状态，不画。一个方法一旦有了自己的状态，或长到超过一屏可读，它就是 component，该出成独立文件——否则 `+Layout` 会变成文件级的杂物桶。
+四件之外只有三种壳，它们不画东西：`XTabView`（tab 与导航栈）、`XRoute`（路由枚举）、`XSheet` / `XViewController`（从别处推入或弹出的屏、唯一的 UIKit 屏）。
 
-已判例并已执行（原在 `Presentation/Applications/`）：`ApplicationDeadlineWindow` 下沉到 `Domain/`——它装的是 ADR-0005 的截止窗口，不是展示；`ApplicationNodeCopy`、`ApplicationDateFormatting`、`ApplicationListFilter` 的枚举上到层根；`ApplicationListFilter` 里的 `isActive` / `isEnded` 归 `Domain/ApplicationStatus`。同批被反方向检查揪出来的还有 `ApplicationStatusBadge`、`TagFlowLayout`：被两屏组合进各自界面，按同一条规则上了根。`ApplicationListBuilder`、`ApplicationJobPostingSummary`、`ApplicationsRoute` 只服务本屏，留。
+两处代价要认：
 
-**公共目录就是表现层的根**：跨屏件平铺在层根下，不建子目录，不起第二个名字——`MatchAvailability.swift` 直接放在表现层的根上。根目录的名字已经是层名，所以「那一格叫什么」不需要回答：它不需要存在。`Core/` 不合格：它装「无业务概念的基础设施」，而跨屏的展示件带业务概念（画像门槛）和界面文案；同级新目录不合格：里面只有表现层的东西，不成层。
+- `Presentation/Common/` 是「通用」的落点，不是新的 `Shared`。门槛是「两个以上屏」，不是「懒得想它属于谁」：一条测试要求 `Presentation/Common/` 里的文件至少被两个屏读，另一条要求屏目录里没有跨屏件，两边一起把文件挤到正确的一侧。
+- 组件文件里的件是 `internal`，不再是 `private`——同屏的 `XView.swift` 要把它们组合进来。`private` 只留给文件内部的实现细节。
 
-层根现在九件，共同点是「没有独属某一屏」：`MatchAvailability`、`MatchScorePill`、`MatchCardPresenter`、`MatchBand+Display`（匹配展示，Discover + Applications）、`ApplicationNodeCopy`、`ApplicationStatusBadge`（申请行与看板行共用）、`ApplicationDateFormatting`（三屏）、`ApplicationListFilter`（枚举被 App 路由与两屏共用）、`TagFlowLayout`（Discover 与 Profile 的标签流）。
+导航不算组合：被两处推入或弹出的屏（`ApplicationDetailView` 被两个 tab 推入、`StatusHistorySheet` 从详情弹出）仍然属于它自己的目录，搬到 `Presentation/Common/` 反而把它从所属功能里摘走。入口屏的名字以 `View` / `Sheet` / `Controller` 结尾，检查跳过这些名字。
 
-层根与屏目录之间由 `NextStepTests/Conventions/PresentationLayoutTests` 双向守着：层根下的 `.swift` 只被一个屏引用、或没有屏引用，变红；屏目录里的类型被另一个屏引用，也变红。**导航不算组合**：被两处推入或弹出的屏（`ApplicationDetailView` 被两个 Tab 推入、`StatusHistorySheet` 从详情弹出）仍然属于它自己的目录，搬到根反而把它从所属功能里摘走。入口屏的名字以 `View` / `Sheet` / `Controller` 结尾，检查跳过这些名字；不叫这些名字却被两屏用到，说明它没有自己的屏——那正是共享零件的样子。
+这些不是口头约定：`NextStepTests/Conventions/PresentationLayoutTests` 守着文件名、主件、`Presentation/Common/` 的门槛和两个方向，违反会让 `scripts/ios test` 变红。
 
 ## 目录
 
