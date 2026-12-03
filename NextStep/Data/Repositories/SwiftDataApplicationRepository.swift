@@ -140,7 +140,7 @@ final class SwiftDataApplicationRepository: ApplicationRepository {
             AppLogger.data.error(
                 "Failed to delete application \(applicationID, privacy: .public): \(error.localizedDescription, privacy: .public)"
             )
-            throw RepositoryError.saveFailed
+            throw RepositoryError.deleteFailed
         }
         AppLogger.data.info("Deleted an application; its rounds and status history cascaded")
     }
@@ -271,7 +271,7 @@ final class SwiftDataApplicationRepository: ApplicationRepository {
             AppLogger.data.error(
                 "Failed to delete an interview round: \(error.localizedDescription, privacy: .public)"
             )
-            throw RepositoryError.saveFailed
+            throw RepositoryError.deleteFailed
         }
         AppLogger.data.info("Deleted an interview round")
     }

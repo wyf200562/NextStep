@@ -266,7 +266,7 @@ struct ApplicationDetailViewModelTests {
     @Test("a delete failure maps to the Chinese retry copy and keeps the record")
     func deleteFailureShowsRetryCopy() {
         let fake = FakeApplicationRepository()
-        fake.deleteError = RepositoryError.saveFailed
+        fake.deleteError = RepositoryError.deleteFailed
         let application = makeApplication(status: .wishlist)
         let viewModel = makeViewModel(fake: fake, application: application)
         viewModel.load()
@@ -646,7 +646,7 @@ struct ApplicationDetailViewModelTests {
     @Test("a failed round delete maps to the Chinese retry copy")
     func failingRoundDeleteShowsRetryCopy() {
         let fake = FakeApplicationRepository()
-        fake.roundDeleteError = RepositoryError.saveFailed
+        fake.roundDeleteError = RepositoryError.deleteFailed
         let existing = round(id: 1, at: hoursLater(24), label: "一面")
         let application = makeApplication(status: .oa, rounds: [existing])
         let viewModel = makeViewModel(fake: fake, application: application)
