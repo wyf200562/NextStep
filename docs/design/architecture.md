@@ -113,5 +113,5 @@ Presentation/
 ## 并发与错误
 
 - Swift 6 语言模式，默认 MainActor 隔离；网络与解码在后台，落库回主线程。
-- Data 层抛 typed error（`JobSourceError`、`RepositoryError`、`ApplicationTransitionError`），ViewModel 映射中文文案；原始 error 只进 `os.Logger`，不展示给用户。
+- Data 层抛 typed error（`JobSourceError`、`RepositoryError`、`ApplicationTransitionError`），中文文案长在错误类型的 `message` 上（`JobSourceError` 是样板）；ViewModel 只留每流程一条 fallback，原始 error 只进 `os.Logger`，不展示给用户。
 - 日志按 `app / data / matching / ui` 分 category，全仓库无 `print`。

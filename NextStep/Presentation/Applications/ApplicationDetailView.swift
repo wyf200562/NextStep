@@ -358,7 +358,7 @@ struct ApplicationDetailView: View {
         ContentUnavailableView {
             Label("加载失败", systemImage: "exclamationmark.triangle")
         } description: {
-            Text("加载失败，请稍后重试")
+            Text(viewModel.loadErrorMessage ?? "加载失败，请稍后重试")
         } actions: {
             Button("重试") {
                 viewModel.load()

@@ -2,11 +2,16 @@ import Foundation
 
 /// A status change rejected by `ApplicationStateMachine`.
 ///
-/// The repository throws this typed error and the presentation layer maps it to the Chinese
-///「当前状态不能这样变更」copy; raw error descriptions are never shown to users.
+/// The repository throws this typed error and the presentation layer reads the Chinese
+/// 「当前状态不能这样变更」copy from `message`; raw error descriptions are never shown to users.
 nonisolated struct ApplicationTransitionError: Error, Equatable, Sendable {
     let from: ApplicationStatus
     let to: ApplicationStatus
+
+    /// The user-facing Chinese copy for this failure; raw error text is never shown.
+    var message: String {
+        "当前状态不能这样变更"
+    }
 }
 
 /// Pure transition rules for `ApplicationStatus`. No I/O, no persistence, no UI.

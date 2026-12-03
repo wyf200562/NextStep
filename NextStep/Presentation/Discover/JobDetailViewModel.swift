@@ -60,10 +60,10 @@ final class JobDetailViewModel {
     /// Chinese load-failure copy; raw errors are never shown.
     var loadErrorMessage: String? {
         guard case .failed(let error) = state else { return nil }
-        if error is JobDetailLoadError {
-            return "岗位不存在或已被删除"
+        if let loadError = error as? JobDetailLoadError {
+            return loadError.message
         }
-        return "加载失败，请稍后重试"
+        return RepositoryError.message(for: error, fallback: "加载失败，请稍后重试")
     }
 
     /// Loads the cached posting, classifies the import CTA, and recomputes the match explanation.
@@ -133,7 +133,7 @@ final class JobDetailViewModel {
             AppLogger.ui.error(
                 "Failed to import a job as an application: \(error.localizedDescription, privacy: .public)"
             )
-            importErrorMessage = "保存失败，请重试"
+            importErrorMessage = RepositoryError.message(for: error, fallback: "保存失败，请重试")
             return nil
         }
     }
@@ -190,4 +190,11 @@ final class JobDetailViewModel {
 nonisolated enum JobDetailLoadError: Error, Equatable, Sendable {
     /// The cached posting no longer exists (for example, after local data was cleared).
     case notFound
+
+    /// The user-facing Chinese copy for this failure; raw error text is never shown.
+    var message: String {
+        switch self {
+        case .notFound: "岗位不存在或已被删除"
+        }
+    }
 }

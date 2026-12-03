@@ -104,7 +104,7 @@ final class StatusHistoryViewController: UIViewController {
             AppLogger.ui.error(
                 "Failed to load status history: \(error.localizedDescription, privacy: .public)"
             )
-            showLoadFailure()
+            showLoadFailure(for: error)
         }
     }
 
@@ -116,11 +116,11 @@ final class StatusHistoryViewController: UIViewController {
         contentUnavailableConfiguration = rows.isEmpty ? makeEmptyConfiguration() : nil
     }
 
-    private func showLoadFailure() {
+    private func showLoadFailure(for error: any Error) {
         var snapshot = NSDiffableDataSourceSnapshot<Section, StatusHistoryRowModel>()
         snapshot.appendSections([.main])
         dataSource.apply(snapshot, animatingDifferences: false)
-        contentUnavailableConfiguration = makeLoadFailureConfiguration()
+        contentUnavailableConfiguration = makeLoadFailureConfiguration(for: error)
     }
 
     private func makeEmptyConfiguration() -> UIContentUnavailableConfiguration {
@@ -130,11 +130,11 @@ final class StatusHistoryViewController: UIViewController {
         return configuration
     }
 
-    private func makeLoadFailureConfiguration() -> UIContentUnavailableConfiguration {
+    private func makeLoadFailureConfiguration(for error: any Error) -> UIContentUnavailableConfiguration {
         var configuration = UIContentUnavailableConfiguration.empty()
         configuration.image = UIImage(systemName: "exclamationmark.triangle")
         configuration.text = "加载失败"
-        configuration.secondaryText = "加载失败，请稍后重试"
+        configuration.secondaryText = RepositoryError.message(for: error, fallback: "加载失败，请稍后重试")
         var button = UIButton.Configuration.borderedProminent()
         button.title = "重试"
         configuration.button = button

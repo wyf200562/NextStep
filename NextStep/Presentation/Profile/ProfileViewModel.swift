@@ -174,7 +174,7 @@ final class ProfileViewModel {
             AppLogger.ui.error(
                 "Failed to load the UserProfile: \(error.localizedDescription, privacy: .public)"
             )
-            loadErrorMessage = "加载失败，请稍后重试"
+            loadErrorMessage = RepositoryError.message(for: error, fallback: "加载失败，请稍后重试")
         }
     }
 
@@ -182,7 +182,7 @@ final class ProfileViewModel {
     func save() {
         guard !isSaving else { return }
         guard let profile else {
-            saveErrorMessage = "保存失败，请重试"
+            saveErrorMessage = RepositoryError.saveFailed.message
             return
         }
 
@@ -209,7 +209,7 @@ final class ProfileViewModel {
             AppLogger.ui.error(
                 "Failed to save the UserProfile: \(error.localizedDescription, privacy: .public)"
             )
-            saveErrorMessage = "保存失败，请重试"
+            saveErrorMessage = RepositoryError.message(for: error, fallback: "保存失败，请重试")
         }
     }
 

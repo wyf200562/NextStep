@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		E3A80B9B30BFB868001AB908 /* SwiftLintBinary in Frameworks */ = {isa = PBXBuildFile; productRef = E3A80B9A30BFB868001AB908 /* SwiftLintBinary */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -47,7 +46,6 @@
 		E338089C309C4EF60098086F /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
-				E3A80B9B30BFB868001AB908 /* SwiftLintBinary in Frameworks */,
 			);
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -114,7 +112,6 @@
 			);
 			name = NextStep;
 			packageProductDependencies = (
-				E3A80B9A30BFB868001AB908 /* SwiftLintBinary */,
 			);
 			productName = NextStep;
 			productReference = E338089F309C4EF60098086F /* NextStep.app */;
@@ -497,11 +494,6 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		E3A80B9A30BFB868001AB908 /* SwiftLintBinary */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = E3A80B9930BFB868001AB908 /* XCRemoteSwiftPackageReference "SwiftLintPlugins" */;
-			productName = SwiftLintBinary;
-		};
 		E3A80B9D30BFC0FC001AB908 /* SwiftLintBuildToolPlugin */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = E3A80B9930BFB868001AB908 /* XCRemoteSwiftPackageReference "SwiftLintPlugins" */;

@@ -248,7 +248,7 @@ final class ApplicationEditorViewModel {
             AppLogger.ui.error(
                 "Failed to save an application: \(error.localizedDescription, privacy: .public)"
             )
-            saveErrorMessage = "保存失败，请重试"
+            saveErrorMessage = RepositoryError.message(for: error, fallback: "保存失败，请重试")
         }
     }
 

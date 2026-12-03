@@ -10,8 +10,6 @@ import os
 @Observable
 @MainActor
 final class ApplicationDetailViewModel {
-    static let invalidTransitionMessage = "当前状态不能这样变更"
-
     private let repository: any ApplicationRepository
     private let dateProvider: any DateProvider
     private let applicationID: UUID
@@ -50,6 +48,12 @@ final class ApplicationDetailViewModel {
     /// Calendar-relative UI copy uses this injected clock, never the system clock.
     var currentDate: Date {
         dateProvider.now
+    }
+
+    /// Chinese load-failure copy read from the typed failure; raw errors are never shown.
+    var loadErrorMessage: String? {
+        guard case .failed(let error) = state else { return nil }
+        return RepositoryError.message(for: error, fallback: "加载失败，请稍后重试")
     }
 
     /// All rounds sorted by `scheduledAt` ascending with `id` as the tie-breaker; to-many
@@ -105,7 +109,7 @@ final class ApplicationDetailViewModel {
         guard let application, !isChangingStatus else { return false }
 
         guard ApplicationStateMachine.isValidTransition(from: application.status, to: newStatus) else {
-            actionErrorMessage = Self.invalidTransitionMessage
+            actionErrorMessage = ApplicationTransitionError(from: application.status, to: newStatus).message
             return false
         }
 
@@ -122,14 +126,14 @@ final class ApplicationDetailViewModel {
             )
             refresh()
             return true
-        } catch is ApplicationTransitionError {
-            actionErrorMessage = Self.invalidTransitionMessage
+        } catch let error as ApplicationTransitionError {
+            actionErrorMessage = error.message
             return false
         } catch {
             AppLogger.ui.error(
                 "Failed to change application status: \(error.localizedDescription, privacy: .public)"
             )
-            actionErrorMessage = "保存失败，请重试"
+            actionErrorMessage = RepositoryError.message(for: error, fallback: "保存失败，请重试")
             return false
         }
     }
@@ -150,7 +154,7 @@ final class ApplicationDetailViewModel {
             AppLogger.ui.error(
                 "Failed to delete application: \(error.localizedDescription, privacy: .public)"
             )
-            actionErrorMessage = "删除失败，请重试"
+            actionErrorMessage = RepositoryError.message(for: error, fallback: "删除失败，请重试")
             return false
         }
     }
@@ -194,7 +198,7 @@ final class ApplicationDetailViewModel {
             AppLogger.ui.error(
                 "Failed to add an interview round: \(error.localizedDescription, privacy: .public)"
             )
-            actionErrorMessage = "保存失败，请重试"
+            actionErrorMessage = RepositoryError.message(for: error, fallback: "保存失败，请重试")
             return false
         }
     }
@@ -232,7 +236,7 @@ final class ApplicationDetailViewModel {
             AppLogger.ui.error(
                 "Failed to update an interview round: \(error.localizedDescription, privacy: .public)"
             )
-            actionErrorMessage = "保存失败，请重试"
+            actionErrorMessage = RepositoryError.message(for: error, fallback: "保存失败，请重试")
             return false
         }
     }
@@ -254,7 +258,7 @@ final class ApplicationDetailViewModel {
             AppLogger.ui.error(
                 "Failed to delete an interview round: \(error.localizedDescription, privacy: .public)"
             )
-            actionErrorMessage = "删除失败，请重试"
+            actionErrorMessage = RepositoryError.message(for: error, fallback: "删除失败，请重试")
             return false
         }
     }
