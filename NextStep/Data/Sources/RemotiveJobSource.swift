@@ -50,9 +50,14 @@ nonisolated struct RemotiveJobSource: JobSource {
 
         do {
             let payload = try JSONDecoder().decode(RemotiveJobsResponse.self, from: data)
-            AppLogger.data.info(
-                "Remotive sample: \(payload.jobs.count) jobs (job-count: \(payload.jobCount.map(String.init) ?? "nil", privacy: .public), total-job-count: \(payload.totalJobCount.map(String.init) ?? "nil", privacy: .public))"
-            )
+            // OSLogMessage values cannot be concatenated with `+`, so the summary is a plain
+            // String first and goes into the log as one public interpolation.
+            let jobCountText = payload.jobCount.map(String.init) ?? "nil"
+            let totalJobCountText = payload.totalJobCount.map(String.init) ?? "nil"
+            let summary = "Remotive sample: \(payload.jobs.count) jobs"
+                + " (job-count: \(jobCountText),"
+                + " total-job-count: \(totalJobCountText))"
+            AppLogger.data.info("\(summary, privacy: .public)")
             return payload.drafts
         } catch {
             AppLogger.data.error(

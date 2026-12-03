@@ -183,9 +183,11 @@ private func dashboardPreviewFixture() -> (snapshot: DashboardSnapshot, containe
         recentApplications: [today, later, overdue, offer, wishlist]
     )
 
-    let container = try! AppContainer.makeInMemory(
+    guard let container = try? AppContainer.makeInMemory(
         dateProvider: FixedDateProvider(now: instant(day: 9, hour: 10), calendar: calendar)
-    )
+    ) else {
+        fatalError("预览容器创建失败")
+    }
     return (snapshot, container)
 }
 
