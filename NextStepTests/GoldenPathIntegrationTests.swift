@@ -127,14 +127,16 @@ struct GoldenPathIntegrationTests {
             #expect(!match.matchedSkills.isEmpty)
 
             let application = try applicationRepository.createApplication(
-                companyName: job.companyName,
-                roleTitle: job.title,
+                ApplicationDraft(
+                    companyName: job.companyName,
+                    roleTitle: job.title,
+                    jobURL: job.jobURL,
+                    location: job.location,
+                    notes: "虚构演示申请",
+                    deadline: nil
+                ),
                 initialStatus: .wishlist,
                 statusDate: now,
-                deadline: nil,
-                jobURL: job.jobURL,
-                location: job.location,
-                notes: "虚构演示申请",
                 jobPosting: job
             )
             applicationID = application.id
@@ -155,12 +157,14 @@ struct GoldenPathIntegrationTests {
             let interviewDate = calendar.date(byAdding: .day, value: 1, to: now) ?? now
             try applicationRepository.updateApplication(
                 application,
-                companyName: job.companyName,
-                roleTitle: job.title,
-                jobURL: job.jobURL,
-                location: job.location,
-                notes: "虚构演示申请",
-                deadline: deadline
+                with: ApplicationDraft(
+                    companyName: job.companyName,
+                    roleTitle: job.title,
+                    jobURL: job.jobURL,
+                    location: job.location,
+                    notes: "虚构演示申请",
+                    deadline: deadline
+                )
             )
             try applicationRepository.addInterviewRound(
                 to: application,

@@ -85,7 +85,6 @@ struct JobDetailViewModelTests {
         JobDetailViewModel(
             jobRepository: jobRepository,
             applicationRepository: applicationRepository,
-            dateProvider: FixedDateProvider(now: now, calendar: calendar),
             jobID: jobID,
             matchProvider: matchProvider
         )
@@ -223,14 +222,15 @@ struct JobDetailViewModelTests {
         #expect(returnedID == createdID)
         #expect(applications.createCalls.count == 1)
         let call = try #require(applications.createCalls.first)
-        #expect(call.companyName == "星舟科技")
-        #expect(call.roleTitle == "iOS 开发实习生")
+        #expect(call.draft.companyName == "星舟科技")
+        #expect(call.draft.roleTitle == "iOS 开发实习生")
         #expect(call.initialStatus == .wishlist)
-        #expect(call.statusDate == now)
-        #expect(call.deadline == nil)
-        #expect(call.notes == nil)
-        #expect(call.jobURL == URL(string: "https://example.com/jobs/21"))
-        #expect(call.location == "上海")
+        // Wishlist import passes nil; the repository stamps its own now.
+        #expect(call.statusDate == nil)
+        #expect(call.draft.deadline == nil)
+        #expect(call.draft.notes == nil)
+        #expect(call.draft.jobURL == URL(string: "https://example.com/jobs/21"))
+        #expect(call.draft.location == "上海")
         #expect(call.jobPosting === posting)
         #expect(viewModel.importAction == .viewExisting(applicationID: createdID))
         #expect(viewModel.importErrorMessage == nil)
@@ -352,7 +352,6 @@ struct JobDetailViewModelTests {
             let viewModel = JobDetailViewModel(
                 jobRepository: jobRepository,
                 applicationRepository: applicationRepository,
-                dateProvider: FixedDateProvider(now: now, calendar: calendar),
                 jobID: jobID
             )
             viewModel.load()
