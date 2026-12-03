@@ -91,8 +91,10 @@ struct SkillPickerView: View {
 }
 
 #Preview {
-    let container = try! AppContainer.makeInMemory()
-    SkillPickerView(
+    guard let container = try? AppContainer.makeInMemory() else {
+        return AnyView(Text("预览容器创建失败"))
+    }
+    return SkillPickerView(
         viewModel: ProfileViewModel(
             repository: container.userProfileRepository,
             lexicon: try? MatchingLexiconLoader().load()

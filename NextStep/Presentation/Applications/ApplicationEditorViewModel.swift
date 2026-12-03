@@ -223,30 +223,25 @@ final class ApplicationEditorViewModel {
         defer { isSaving = false }
 
         do {
+            let draft = ApplicationDraft(
+                companyName: trimmed(companyName),
+                roleTitle: trimmed(roleTitle),
+                jobURL: parsedJobURL,
+                location: nilIfBlank(locationText),
+                notes: nilIfBlank(notesText),
+                deadline: deadline
+            )
             switch mode {
             case .create:
                 let application = try repository.createApplication(
-                    companyName: trimmed(companyName),
-                    roleTitle: trimmed(roleTitle),
+                    draft,
                     initialStatus: initialStatus,
-                    statusDate: showsStatusDate ? statusDate : dateProvider.now,
-                    deadline: deadline,
-                    jobURL: parsedJobURL,
-                    location: nilIfBlank(locationText),
-                    notes: nilIfBlank(notesText),
+                    statusDate: showsStatusDate ? statusDate : nil,
                     jobPosting: nil
                 )
                 savedApplicationID = application.id
             case .edit(let application):
-                try repository.updateApplication(
-                    application,
-                    companyName: trimmed(companyName),
-                    roleTitle: trimmed(roleTitle),
-                    jobURL: parsedJobURL,
-                    location: nilIfBlank(locationText),
-                    notes: nilIfBlank(notesText),
-                    deadline: deadline
-                )
+                try repository.updateApplication(application, with: draft)
                 savedApplicationID = application.id
             }
         } catch {

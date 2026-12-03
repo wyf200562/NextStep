@@ -14,26 +14,13 @@ protocol ApplicationRepository: AnyObject {
 
     @discardableResult
     func createApplication(
-        companyName: String,
-        roleTitle: String,
+        _ draft: ApplicationDraft,
         initialStatus: ApplicationStatus,
-        statusDate: Date,
-        deadline: Date?,
-        jobURL: URL?,
-        location: String?,
-        notes: String?,
+        statusDate: Date?,
         jobPosting: JobPosting?
     ) throws -> Application
 
-    func updateApplication(
-        _ application: Application,
-        companyName: String,
-        roleTitle: String,
-        jobURL: URL?,
-        location: String?,
-        notes: String?,
-        deadline: Date?
-    ) throws
+    func updateApplication(_ application: Application, with draft: ApplicationDraft) throws
 
     func deleteApplication(_ application: Application) throws
 

@@ -42,6 +42,10 @@ _Avoid_: SearchParams, JobFilter
 用户针对一个岗位建立的一条投递记录，承载状态、状态历史、截止日期、备注，并可选关联 JobPosting。
 _Avoid_: JobApplication, 投递（作为实体名时）
 
+**ApplicationDraft（申请草稿）**:
+编辑器或岗位导入产出的、尚未持久化的申请数据，只含用户可编辑的六个字段；经 ApplicationRepository 转换后才成为 Application。回填的状态日期与初始状态不属于草稿，由创建调用单独携带。
+_Avoid_: ApplicationForm（那是表单状态）, ApplicationDTO
+
 **Deadline（下一个节点）**:
 Application 当前的下一个节点时刻，一个申请只有一个。投递截止、OA 截止、面试、offer 回复截止都占这一个位置，节点过去后由用户推进到下一个。它由用户手动维护，因为这些时刻多由邮件、社交软件或招聘软件告知，无法自动获取。
 _Avoid_: DueDate, ApplyBy（比 Deadline 更窄）, NextNode（它就是 Deadline，不是另一个概念）

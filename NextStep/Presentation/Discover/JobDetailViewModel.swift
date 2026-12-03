@@ -21,7 +21,6 @@ final class JobDetailViewModel {
 
     private let jobRepository: any JobRepository
     private let applicationRepository: any ApplicationRepository
-    private let dateProvider: any DateProvider
     private let jobID: UUID
     private let matchProvider: (any MatchProviding)?
 
@@ -40,13 +39,11 @@ final class JobDetailViewModel {
     init(
         jobRepository: any JobRepository,
         applicationRepository: any ApplicationRepository,
-        dateProvider: any DateProvider,
         jobID: UUID,
         matchProvider: (any MatchProviding)? = nil
     ) {
         self.jobRepository = jobRepository
         self.applicationRepository = applicationRepository
-        self.dateProvider = dateProvider
         self.jobID = jobID
         self.matchProvider = matchProvider
     }
@@ -116,15 +113,18 @@ final class JobDetailViewModel {
         importErrorMessage = nil
 
         do {
-            let application = try applicationRepository.createApplication(
+            let draft = ApplicationDraft(
                 companyName: posting.companyName,
                 roleTitle: posting.title,
-                initialStatus: .wishlist,
-                statusDate: dateProvider.now,
-                deadline: nil,
                 jobURL: posting.jobURL,
                 location: posting.location,
                 notes: nil,
+                deadline: nil
+            )
+            let application = try applicationRepository.createApplication(
+                draft,
+                initialStatus: .wishlist,
+                statusDate: nil,
                 jobPosting: posting
             )
             importAction = .viewExisting(applicationID: application.id)

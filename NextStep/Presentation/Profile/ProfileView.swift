@@ -247,8 +247,10 @@ struct ProfileView: View {
 }
 
 #Preview {
-    let container = try! AppContainer.makeInMemory()
-    NavigationStack {
+    guard let container = try? AppContainer.makeInMemory() else {
+        return AnyView(Text("预览容器创建失败"))
+    }
+    return NavigationStack {
         ProfileView(
             viewModel: ProfileViewModel(
                 repository: container.userProfileRepository,

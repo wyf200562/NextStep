@@ -59,14 +59,16 @@ struct ApplicationRepositoryTests {
         jobPosting: JobPosting? = nil
     ) throws -> Application {
         try repository.createApplication(
-            companyName: "星尘科技",
-            roleTitle: "iOS 开发实习生",
+            ApplicationDraft(
+                companyName: "星尘科技",
+                roleTitle: "iOS 开发实习生",
+                jobURL: nil,
+                location: nil,
+                notes: nil,
+                deadline: nil
+            ),
             initialStatus: status,
             statusDate: statusDate,
-            deadline: nil,
-            jobURL: nil,
-            location: nil,
-            notes: nil,
             jobPosting: jobPosting
         )
     }
@@ -89,14 +91,16 @@ struct ApplicationRepositoryTests {
         try withExtendedLifetime(made.container) {
             let repository = made.repository
             let application = try repository.createApplication(
-                companyName: "星尘科技",
-                roleTitle: "iOS 开发实习生",
+                ApplicationDraft(
+                    companyName: "星尘科技",
+                    roleTitle: "iOS 开发实习生",
+                    jobURL: jobURL,
+                    location: "上海",
+                    notes: "内推",
+                    deadline: deadline
+                ),
                 initialStatus: .applied,
                 statusDate: statusDate,
-                deadline: deadline,
-                jobURL: jobURL,
-                location: "上海",
-                notes: "内推",
                 jobPosting: nil
             )
 
@@ -122,6 +126,69 @@ struct ApplicationRepositoryTests {
         }
     }
 
+    @Test("a nil statusDate stamps the initial StatusChange with the repository's now")
+    func nilStatusDateStampsTheRepositoryNow() throws {
+        let calendar = makeCalendar()
+        let now = try #require(
+            calendar.date(from: DateComponents(year: 2026, month: 11, day: 9, hour: 10, minute: 30))
+        )
+        let made = try makeRepository(now: now, calendar: calendar)
+
+        try withExtendedLifetime(made.container) {
+            let repository = made.repository
+            let application = try repository.createApplication(
+                ApplicationDraft(
+                    companyName: "星尘科技",
+                    roleTitle: "iOS 开发实习生",
+                    jobURL: nil,
+                    location: nil,
+                    notes: nil,
+                    deadline: nil
+                ),
+                initialStatus: .applied,
+                statusDate: nil,
+                jobPosting: nil
+            )
+
+            let initial = try #require(try repository.statusChanges(for: application).first)
+            #expect(initial.toStatus == .applied)
+            #expect(initial.changedAt == now)
+        }
+    }
+
+    @Test("an explicit statusDate is recorded exactly as the initial StatusChange moment")
+    func explicitStatusDateIsRecordedExactly() throws {
+        let calendar = makeCalendar()
+        let now = try #require(
+            calendar.date(from: DateComponents(year: 2026, month: 11, day: 9, hour: 10, minute: 30))
+        )
+        let statusDate = try #require(
+            calendar.date(from: DateComponents(year: 2026, month: 10, day: 1, hour: 9))
+        )
+        let made = try makeRepository(now: now, calendar: calendar)
+
+        try withExtendedLifetime(made.container) {
+            let repository = made.repository
+            let application = try repository.createApplication(
+                ApplicationDraft(
+                    companyName: "星尘科技",
+                    roleTitle: "iOS 开发实习生",
+                    jobURL: nil,
+                    location: nil,
+                    notes: nil,
+                    deadline: nil
+                ),
+                initialStatus: .applied,
+                statusDate: statusDate,
+                jobPosting: nil
+            )
+
+            let initial = try #require(try repository.statusChanges(for: application).first)
+            #expect(initial.changedAt == statusDate)
+            #expect(application.createdAt == now, "creation bookkeeping still uses the clock, not the backfill")
+        }
+    }
+
     @Test("reads find applications by id and by job posting")
     func readsFindApplicationsByIDAndJobPosting() throws {
         let calendar = makeCalendar()
@@ -143,25 +210,29 @@ struct ApplicationRepositoryTests {
             made.container.mainContext.insert(posting)
 
             let linked = try repository.createApplication(
-                companyName: "星尘科技",
-                roleTitle: "iOS 开发实习生",
+                ApplicationDraft(
+                    companyName: "星尘科技",
+                    roleTitle: "iOS 开发实习生",
+                    jobURL: nil,
+                    location: nil,
+                    notes: nil,
+                    deadline: nil
+                ),
                 initialStatus: .wishlist,
                 statusDate: now,
-                deadline: nil,
-                jobURL: nil,
-                location: nil,
-                notes: nil,
                 jobPosting: posting
             )
             let unlinked = try repository.createApplication(
-                companyName: "另一家公司",
-                roleTitle: "iOS 实习生",
+                ApplicationDraft(
+                    companyName: "另一家公司",
+                    roleTitle: "iOS 实习生",
+                    jobURL: nil,
+                    location: nil,
+                    notes: nil,
+                    deadline: nil
+                ),
                 initialStatus: .wishlist,
                 statusDate: now,
-                deadline: nil,
-                jobURL: nil,
-                location: nil,
-                notes: nil,
                 jobPosting: nil
             )
 
@@ -192,14 +263,16 @@ struct ApplicationRepositoryTests {
         try withExtendedLifetime(made.container) {
             let repository = made.repository
             let application = try repository.createApplication(
-                companyName: "星尘科技",
-                roleTitle: "iOS 开发实习生",
+                ApplicationDraft(
+                    companyName: "星尘科技",
+                    roleTitle: "iOS 开发实习生",
+                    jobURL: nil,
+                    location: nil,
+                    notes: nil,
+                    deadline: nil
+                ),
                 initialStatus: .applied,
                 statusDate: earliest,
-                deadline: nil,
-                jobURL: nil,
-                location: nil,
-                notes: nil,
                 jobPosting: nil
             )
             let initialID = try #require(try repository.statusChanges(for: application).first?.id)
@@ -481,12 +554,14 @@ struct ApplicationRepositoryTests {
 
             try repository.updateApplication(
                 application,
-                companyName: "新公司",
-                roleTitle: "新职位",
-                jobURL: newURL,
-                location: "北京",
-                notes: "改期了",
-                deadline: newDeadline
+                with: ApplicationDraft(
+                    companyName: "新公司",
+                    roleTitle: "新职位",
+                    jobURL: newURL,
+                    location: "北京",
+                    notes: "改期了",
+                    deadline: newDeadline
+                )
             )
 
             #expect(application.companyName == "新公司")
@@ -512,25 +587,29 @@ struct ApplicationRepositoryTests {
         try withExtendedLifetime(made.container) {
             let repository = made.repository
             let application = try repository.createApplication(
-                companyName: "星尘科技",
-                roleTitle: "iOS 开发实习生",
+                ApplicationDraft(
+                    companyName: "星尘科技",
+                    roleTitle: "iOS 开发实习生",
+                    jobURL: URL(string: "https://example.com/jobs/1"),
+                    location: "上海",
+                    notes: "备注",
+                    deadline: createdAt
+                ),
                 initialStatus: .wishlist,
                 statusDate: createdAt,
-                deadline: createdAt,
-                jobURL: URL(string: "https://example.com/jobs/1"),
-                location: "上海",
-                notes: "备注",
                 jobPosting: nil
             )
 
             try repository.updateApplication(
                 application,
-                companyName: "星尘科技",
-                roleTitle: "iOS 开发实习生",
-                jobURL: nil,
-                location: nil,
-                notes: nil,
-                deadline: nil
+                with: ApplicationDraft(
+                    companyName: "星尘科技",
+                    roleTitle: "iOS 开发实习生",
+                    jobURL: nil,
+                    location: nil,
+                    notes: nil,
+                    deadline: nil
+                )
             )
 
             #expect(application.jobURL == nil)
@@ -790,14 +869,16 @@ struct ApplicationRepositoryTests {
         try withExtendedLifetime(made.container) {
             let repository = made.repository
             let application = try repository.createApplication(
-                companyName: "星尘科技",
-                roleTitle: "iOS 开发实习生",
+                ApplicationDraft(
+                    companyName: "星尘科技",
+                    roleTitle: "iOS 开发实习生",
+                    jobURL: nil,
+                    location: nil,
+                    notes: nil,
+                    deadline: nil
+                ),
                 initialStatus: .applied,
                 statusDate: createdAt,
-                deadline: nil,
-                jobURL: nil,
-                location: nil,
-                notes: nil,
                 jobPosting: nil
             )
 
@@ -838,14 +919,16 @@ struct ApplicationRepositoryTests {
         try withExtendedLifetime(made.container) {
             let repository = made.repository
             let application = try repository.createApplication(
-                companyName: "星尘科技",
-                roleTitle: "iOS 开发实习生",
+                ApplicationDraft(
+                    companyName: "星尘科技",
+                    roleTitle: "iOS 开发实习生",
+                    jobURL: nil,
+                    location: nil,
+                    notes: nil,
+                    deadline: pointer
+                ),
                 initialStatus: .applied,
                 statusDate: createdAt,
-                deadline: pointer,
-                jobURL: nil,
-                location: nil,
-                notes: nil,
                 jobPosting: nil
             )
 

@@ -141,26 +141,26 @@ struct TagFlowLayout: Layout {
         let maxWidth = proposal.width ?? .infinity
         var origins: [CGPoint] = []
         var sizes: [CGSize] = []
-        var x: CGFloat = 0
-        var y: CGFloat = 0
+        var cursorX: CGFloat = 0
+        var cursorY: CGFloat = 0
         var rowHeight: CGFloat = 0
         var totalWidth: CGFloat = 0
 
         for subview in subviews {
             let size = subview.sizeThatFits(.unspecified)
-            if x > 0, x + size.width > maxWidth {
-                x = 0
-                y += rowHeight + lineSpacing
+            if cursorX > 0, cursorX + size.width > maxWidth {
+                cursorX = 0
+                cursorY += rowHeight + lineSpacing
                 rowHeight = 0
             }
-            origins.append(CGPoint(x: x, y: y))
+            origins.append(CGPoint(x: cursorX, y: cursorY))
             sizes.append(size)
             rowHeight = max(rowHeight, size.height)
-            totalWidth = max(totalWidth, x + size.width)
-            x += size.width + spacing
+            totalWidth = max(totalWidth, cursorX + size.width)
+            cursorX += size.width + spacing
         }
 
-        return (CGSize(width: totalWidth, height: y + rowHeight), origins, sizes)
+        return (CGSize(width: totalWidth, height: cursorY + rowHeight), origins, sizes)
     }
 }
 

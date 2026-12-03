@@ -59,8 +59,8 @@ struct ApplicationEditorViewModelTests {
         #expect(viewModel.companyError == nil)
         #expect(viewModel.roleError == nil)
         #expect(fake.createCalls.count == 1)
-        #expect(fake.createCalls.first?.companyName == "星尘科技")
-        #expect(fake.createCalls.first?.roleTitle == "iOS 开发实习生")
+        #expect(fake.createCalls.first?.draft.companyName == "星尘科技")
+        #expect(fake.createCalls.first?.draft.roleTitle == "iOS 开发实习生")
     }
 
     @Test("a filled job URL must be a valid web URL")
@@ -81,7 +81,7 @@ struct ApplicationEditorViewModelTests {
 
         #expect(viewModel.jobURLError == nil)
         #expect(fake.createCalls.count == 1)
-        #expect(fake.createCalls.first?.jobURL == URL(string: "https://example.com/jobs/7"))
+        #expect(fake.createCalls.first?.draft.jobURL == URL(string: "https://example.com/jobs/7"))
     }
 
     @Test("a deadline defaults to 09:00 and uses the chosen time only when enabled")
@@ -96,7 +96,7 @@ struct ApplicationEditorViewModelTests {
         withoutDeadline.hasDeadline = false
         withoutDeadline.deadlineDay = deadlineDay
         withoutDeadline.save()
-        #expect(fakeWithoutDeadline.createCalls.first?.deadline == nil)
+        #expect(fakeWithoutDeadline.createCalls.first?.draft.deadline == nil)
 
         let fakeDefaultTime = FakeApplicationRepository()
         let defaultTime = makeViewModel(fake: fakeDefaultTime)
@@ -106,7 +106,7 @@ struct ApplicationEditorViewModelTests {
         defaultTime.includesDeadlineTime = false
         defaultTime.save()
         #expect(
-            fakeDefaultTime.createCalls.first?.deadline
+            fakeDefaultTime.createCalls.first?.draft.deadline
                 == calendar.date(from: DateComponents(year: 2026, month: 11, day: 12, hour: 9))
         )
 
@@ -121,7 +121,7 @@ struct ApplicationEditorViewModelTests {
         )
         chosenTime.save()
         #expect(
-            fakeChosenTime.createCalls.first?.deadline
+            fakeChosenTime.createCalls.first?.draft.deadline
                 == calendar.date(from: DateComponents(year: 2026, month: 11, day: 12, hour: 14, minute: 30))
         )
     }
@@ -135,7 +135,8 @@ struct ApplicationEditorViewModelTests {
         wishlist.save()
 
         #expect(wishlist.showsStatusDate == false)
-        #expect(wishlistFake.createCalls.first?.statusDate == now)
+        // Wishlist passes nil; the repository stamps its own now (pinned in ApplicationRepositoryTests).
+        #expect(wishlistFake.createCalls.first?.statusDate == nil)
 
         let appliedFake = FakeApplicationRepository()
         let applied = makeViewModel(fake: appliedFake)
@@ -176,8 +177,8 @@ struct ApplicationEditorViewModelTests {
 
         #expect(viewModel.savedApplicationID == fake.createdApplicationID)
         #expect(viewModel.saveErrorMessage == nil)
-        #expect(fake.createCalls.first?.location == "上海")
-        #expect(fake.createCalls.first?.notes == "内推")
+        #expect(fake.createCalls.first?.draft.location == "上海")
+        #expect(fake.createCalls.first?.draft.notes == "内推")
     }
 
     @Test("the save button is busy during the repository call")
@@ -301,12 +302,12 @@ struct ApplicationEditorViewModelTests {
         #expect(fake.updateCalls.count == 1)
         let call = fake.updateCalls.first
         #expect(call?.application === application)
-        #expect(call?.companyName == "新公司")
-        #expect(call?.roleTitle == "新职位")
-        #expect(call?.location == "北京")
-        #expect(call?.notes == "改了备注")
-        #expect(call?.jobURL == URL(string: "https://example.com/jobs/7"))
-        #expect(call?.deadline == application.deadline)
+        #expect(call?.draft.companyName == "新公司")
+        #expect(call?.draft.roleTitle == "新职位")
+        #expect(call?.draft.location == "北京")
+        #expect(call?.draft.notes == "改了备注")
+        #expect(call?.draft.jobURL == URL(string: "https://example.com/jobs/7"))
+        #expect(call?.draft.deadline == application.deadline)
         #expect(application.status == .applied)
         #expect(viewModel.savedApplicationID == application.id)
         #expect(viewModel.saveErrorMessage == nil)
@@ -332,7 +333,7 @@ struct ApplicationEditorViewModelTests {
         viewModel.save()
         #expect(viewModel.jobURLError == nil)
         #expect(fake.updateCalls.count == 1)
-        #expect(fake.updateCalls.first?.jobURL == nil)
+        #expect(fake.updateCalls.first?.draft.jobURL == nil)
     }
 
     @Test("edit-mode unsaved changes compare against the loaded snapshot")
@@ -599,7 +600,7 @@ struct ApplicationEditorViewModelTests {
         #expect(viewModel.saveErrorMessage == nil)
         #expect(viewModel.savedApplicationID == application.id)
         #expect(fake.updateCalls.count == 1)
-        #expect(fake.updateCalls.first?.deadline == chosenInstant)
+        #expect(fake.updateCalls.first?.draft.deadline == chosenInstant)
         #expect(fake.statusChangeCalls.isEmpty)
         #expect(application.status == .oa)
     }

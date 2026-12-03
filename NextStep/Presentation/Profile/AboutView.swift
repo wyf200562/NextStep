@@ -37,8 +37,10 @@ struct AboutView: View {
 }
 
 #Preview {
-    let container = try! AppContainer.makeInMemory()
-    NavigationStack {
+    guard let container = try? AppContainer.makeInMemory() else {
+        return AnyView(Text("预览容器创建失败"))
+    }
+    return NavigationStack {
         AboutView()
     }
     .environment(container)

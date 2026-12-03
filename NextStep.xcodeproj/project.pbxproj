@@ -6,6 +6,10 @@
 	objectVersion = 110;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		E3A80B9B30BFB868001AB908 /* SwiftLintBinary in Frameworks */ = {isa = PBXBuildFile; productRef = E3A80B9A30BFB868001AB908 /* SwiftLintBinary */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		A1000000000000000000000A /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -43,6 +47,7 @@
 		E338089C309C4EF60098086F /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
+				E3A80B9B30BFB868001AB908 /* SwiftLintBinary in Frameworks */,
 			);
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -94,16 +99,23 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = E33808AA309C4EF80098086F /* Build configuration list for PBXNativeTarget "NextStep" */;
 			buildPhases = (
+				E3A80B9C30BFBC77001AB908 /* Run SwiftLint */,
 				E338089B309C4EF60098086F /* Sources */,
 				E338089C309C4EF60098086F /* Frameworks */,
 				E338089D309C4EF60098086F /* Resources */,
 			);
 			buildRules = (
 			);
+			dependencies = (
+				E3A80B9E30BFC0FC001AB908 /* PBXTargetDependency */,
+			);
 			fileSystemSynchronizedGroups = (
 				E33808A1309C4EF60098086F /* NextStep */,
 			);
 			name = NextStep;
+			packageProductDependencies = (
+				E3A80B9A30BFB868001AB908 /* SwiftLintBinary */,
+			);
 			productName = NextStep;
 			productReference = E338089F309C4EF60098086F /* NextStep.app */;
 			productType = "com.apple.product-type.application";
@@ -136,6 +148,9 @@
 			);
 			mainGroup = E3380896309C4EF60098086F;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				E3A80B9930BFB868001AB908 /* XCRemoteSwiftPackageReference "SwiftLintPlugins" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = E33808A0309C4EF60098086F /* Products */;
 			projectDirPath = "";
@@ -160,6 +175,24 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		E3A80B9C30BFBC77001AB908 /* Run SwiftLint */ = {
+			isa = PBXShellScriptBuildPhase;
+			name = "Run SwiftLint";
+			shellPath = /bin/sh;
+			shellScript = (
+				"# Type a script or drag a script file from your workspace to insert its path.",
+				"if command -v swiftlint >/dev/null 2>&1",
+				"then",
+				"    swiftlint",
+				"else",
+				"    echo \"warning: `swiftlint` command not found - See https://github.com/realm/SwiftLint#installation for installation instructions.\"",
+				"fi",
+				"",
+			);
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		A10000000000000000000006 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -178,6 +211,10 @@
 			isa = PBXTargetDependency;
 			target = E338089E309C4EF60098086F /* NextStep */;
 			targetProxy = A1000000000000000000000A /* PBXContainerItemProxy */;
+		};
+		E3A80B9E30BFC0FC001AB908 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			productRef = E3A80B9D30BFC0FC001AB908 /* SwiftLintBuildToolPlugin */;
 		};
 /* End PBXTargetDependency section */
 
@@ -447,6 +484,30 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		E3A80B9930BFB868001AB908 /* XCRemoteSwiftPackageReference "SwiftLintPlugins" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/SimplyDanny/SwiftLintPlugins";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.65.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		E3A80B9A30BFB868001AB908 /* SwiftLintBinary */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E3A80B9930BFB868001AB908 /* XCRemoteSwiftPackageReference "SwiftLintPlugins" */;
+			productName = SwiftLintBinary;
+		};
+		E3A80B9D30BFC0FC001AB908 /* SwiftLintBuildToolPlugin */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E3A80B9930BFB868001AB908 /* XCRemoteSwiftPackageReference "SwiftLintPlugins" */;
+			productName = "plugin:SwiftLintBuildToolPlugin";
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = E3380897309C4EF60098086F /* Project object */;
 	validationLevel = 1;

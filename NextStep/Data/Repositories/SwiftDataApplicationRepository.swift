@@ -65,33 +65,28 @@ final class SwiftDataApplicationRepository: ApplicationRepository {
 
     @discardableResult
     func createApplication(
-        companyName: String,
-        roleTitle: String,
+        _ draft: ApplicationDraft,
         initialStatus: ApplicationStatus,
-        statusDate: Date,
-        deadline: Date?,
-        jobURL: URL?,
-        location: String?,
-        notes: String?,
+        statusDate: Date?,
         jobPosting: JobPosting?
     ) throws -> Application {
         let now = dateProvider.now
         let application = Application(
-            companyName: companyName,
-            roleTitle: roleTitle,
+            companyName: draft.companyName,
+            roleTitle: draft.roleTitle,
             status: initialStatus,
             createdAt: now,
             lastModifiedAt: now,
             jobPosting: jobPosting,
-            deadline: deadline,
-            notes: notes,
-            jobURL: jobURL,
-            location: location
+            deadline: draft.deadline,
+            notes: draft.notes,
+            jobURL: draft.jobURL,
+            location: draft.location
         )
         let initialChange = StatusChange(
             fromStatus: nil,
             toStatus: initialStatus,
-            changedAt: statusDate
+            changedAt: statusDate ?? now
         )
 
         context.insert(application)
@@ -113,21 +108,13 @@ final class SwiftDataApplicationRepository: ApplicationRepository {
 
     // MARK: - Editing
 
-    func updateApplication(
-        _ application: Application,
-        companyName: String,
-        roleTitle: String,
-        jobURL: URL?,
-        location: String?,
-        notes: String?,
-        deadline: Date?
-    ) throws {
-        application.companyName = companyName
-        application.roleTitle = roleTitle
-        application.jobURL = jobURL
-        application.location = location
-        application.notes = notes
-        application.deadline = deadline
+    func updateApplication(_ application: Application, with draft: ApplicationDraft) throws {
+        application.companyName = draft.companyName
+        application.roleTitle = draft.roleTitle
+        application.jobURL = draft.jobURL
+        application.location = draft.location
+        application.notes = draft.notes
+        application.deadline = draft.deadline
         application.lastModifiedAt = dateProvider.now
 
         do {

@@ -17,7 +17,6 @@ struct JobDetailView: View {
         _viewModel = State(initialValue: JobDetailViewModel(
             jobRepository: container.jobRepository,
             applicationRepository: container.applicationRepository,
-            dateProvider: container.dateProvider,
             jobID: jobID,
             matchProvider: container.matchProvider
         ))

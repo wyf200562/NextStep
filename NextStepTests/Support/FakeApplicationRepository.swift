@@ -6,25 +6,15 @@ import Foundation
 @MainActor
 final class FakeApplicationRepository: ApplicationRepository {
     struct CreateCall {
-        let companyName: String
-        let roleTitle: String
+        let draft: ApplicationDraft
         let initialStatus: ApplicationStatus
-        let statusDate: Date
-        let deadline: Date?
-        let jobURL: URL?
-        let location: String?
-        let notes: String?
+        let statusDate: Date?
         let jobPosting: JobPosting?
     }
 
     struct UpdateCall {
         let application: Application
-        let companyName: String
-        let roleTitle: String
-        let jobURL: URL?
-        let location: String?
-        let notes: String?
-        let deadline: Date?
+        let draft: ApplicationDraft
     }
 
     struct StatusChangeCall {
@@ -79,43 +69,36 @@ final class FakeApplicationRepository: ApplicationRepository {
     var roundDeleteError: (any Error)?
 
     func createApplication(
-        companyName: String,
-        roleTitle: String,
+        _ draft: ApplicationDraft,
         initialStatus: ApplicationStatus,
-        statusDate: Date,
-        deadline: Date?,
-        jobURL: URL?,
-        location: String?,
-        notes: String?,
+        statusDate: Date?,
         jobPosting: JobPosting?
     ) throws -> Application {
         createCalls.append(CreateCall(
-            companyName: companyName,
-            roleTitle: roleTitle,
+            draft: draft,
             initialStatus: initialStatus,
             statusDate: statusDate,
-            deadline: deadline,
-            jobURL: jobURL,
-            location: location,
-            notes: notes,
             jobPosting: jobPosting
         ))
         onCreate?()
         if let createError {
             throw createError
         }
+        // The real repository stamps its own now when statusDate is nil; the fake has no clock and
+        // nothing asserts this stamp, so a wall-clock stand-in is fine here.
+        let stamp = statusDate ?? Date()
         return Application(
             id: createdApplicationID,
-            companyName: companyName,
-            roleTitle: roleTitle,
+            companyName: draft.companyName,
+            roleTitle: draft.roleTitle,
             status: initialStatus,
-            createdAt: statusDate,
-            lastModifiedAt: statusDate,
+            createdAt: stamp,
+            lastModifiedAt: stamp,
             jobPosting: jobPosting,
-            deadline: deadline,
-            notes: notes,
-            jobURL: jobURL,
-            location: location
+            deadline: draft.deadline,
+            notes: draft.notes,
+            jobURL: draft.jobURL,
+            location: draft.location
         )
     }
 
@@ -143,33 +126,17 @@ final class FakeApplicationRepository: ApplicationRepository {
 
     func statusChanges(for application: Application) throws -> [StatusChange] { [] }
 
-    func updateApplication(
-        _ application: Application,
-        companyName: String,
-        roleTitle: String,
-        jobURL: URL?,
-        location: String?,
-        notes: String?,
-        deadline: Date?
-    ) throws {
-        updateCalls.append(UpdateCall(
-            application: application,
-            companyName: companyName,
-            roleTitle: roleTitle,
-            jobURL: jobURL,
-            location: location,
-            notes: notes,
-            deadline: deadline
-        ))
+    func updateApplication(_ application: Application, with draft: ApplicationDraft) throws {
+        updateCalls.append(UpdateCall(application: application, draft: draft))
         if let updateError {
             throw updateError
         }
-        application.companyName = companyName
-        application.roleTitle = roleTitle
-        application.jobURL = jobURL
-        application.location = location
-        application.notes = notes
-        application.deadline = deadline
+        application.companyName = draft.companyName
+        application.roleTitle = draft.roleTitle
+        application.jobURL = draft.jobURL
+        application.location = draft.location
+        application.notes = draft.notes
+        application.deadline = draft.deadline
     }
 
     func deleteApplication(_ application: Application) throws {
