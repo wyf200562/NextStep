@@ -1,7 +1,6 @@
 import Foundation
 import os
 
-/// A profile resolved against the skill dictionary and pass through the matching gate.
 nonisolated struct ResolvedProfile: Sendable, Equatable {
     let skillIDs: Set<SkillID>
     let targetRoles: [String]
@@ -9,18 +8,12 @@ nonisolated struct ResolvedProfile: Sendable, Equatable {
     let timeZoneIdentifier: String?
 }
 
-/// Pure, deterministic matching engine.
-///
-/// The engine performs no I/O and holds no state. Its public entry points are main-actor isolated
-/// because `UserProfile` and `JobPosting` are `@Model` types whose stored properties are isolated
-/// to the main actor; the computation itself is synchronous and side-effect free.
+/// Entry points are `@MainActor` only because they read `@Model` stored properties, which the macro
+/// isolates to the main actor; the computation itself is pure and synchronous.
 nonisolated struct MatchingEngine: Sendable {
     // The profile gate lives here so both `MatchService` and direct callers share one rule.
-    private static let minimumResolvableSkills = 3
+    static let minimumResolvableSkills = 3
 
-    /// Resolves profile skills to dictionary ids and enforces the profile gate.
-    ///
-    /// Returns `nil` when fewer than three skills resolve or no target role is present.
     @MainActor
     func resolveProfile(_ profile: UserProfile, dictionary: SkillDictionary) -> ResolvedProfile? {
         var skillIDs: Set<SkillID> = []
@@ -54,7 +47,6 @@ nonisolated struct MatchingEngine: Sendable {
         )
     }
 
-    /// Evaluates one posting, returning `nil` when the profile gate is unmet.
     @MainActor
     func evaluate(
         profile: UserProfile,
@@ -67,7 +59,6 @@ nonisolated struct MatchingEngine: Sendable {
         return evaluate(profile: resolved, job: job, lexicon: lexicon)
     }
 
-    /// Evaluates one posting for an already-resolved profile.
     @MainActor
     func evaluate(
         profile: ResolvedProfile,
@@ -105,7 +96,8 @@ nonisolated struct MatchingEngine: Sendable {
             lexicon: lexicon.roleDirectionLexicon
         )
         let locationEvaluation = evaluateLocation(
-            profile: profile,
+            preferredLocations: profile.preferredLocations,
+            timeZoneIdentifier: profile.timeZoneIdentifier,
             jobLocation: job.location,
             lexicon: lexicon.locationLexicon
         )
@@ -151,26 +143,19 @@ nonisolated struct MatchingEngine: Sendable {
         )
     }
 
-    /// Gate-independent eligibility for grouping when the profile is incomplete.
-    ///
-    /// Only the job-type and location rules are evaluated; skill resolution and the profile gate are
-    /// skipped, so a profile with too few skills still yields a meaningful grouping.
+    /// No profile gate, no skill scan — grouping still needs a verdict when the profile is incomplete.
     @MainActor
     func eligibility(
         profile: UserProfile,
         job: JobPosting,
         lexicon: MatchingLexicon
     ) -> Eligibility {
-        let locationProfile = ResolvedProfile(
-            skillIDs: [],
-            targetRoles: [],
-            preferredLocations: profile.preferredLocations
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .filter { !$0.isEmpty },
-            timeZoneIdentifier: profile.timeZoneIdentifier
-        )
+        let preferredLocations = profile.preferredLocations
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
         let location = evaluateLocation(
-            profile: locationProfile,
+            preferredLocations: preferredLocations,
+            timeZoneIdentifier: profile.timeZoneIdentifier,
             jobLocation: job.location,
             lexicon: lexicon.locationLexicon
         )
@@ -339,7 +324,8 @@ nonisolated struct MatchingEngine: Sendable {
     }
 
     private func evaluateLocation(
-        profile: ResolvedProfile,
+        preferredLocations: [String],
+        timeZoneIdentifier: String?,
         jobLocation: String?,
         lexicon: LocationLexicon
     ) -> LocationEvaluation {
@@ -356,11 +342,11 @@ nonisolated struct MatchingEngine: Sendable {
         }
 
         var keywords: [String] = []
-        for location in profile.preferredLocations {
+        for location in preferredLocations {
             let normalized = MatchingTextNormalizer.normalize(location)
             if !normalized.isEmpty { keywords.append(normalized) }
         }
-        if let timeZoneIdentifier = profile.timeZoneIdentifier {
+        if let timeZoneIdentifier {
             for component in timeZoneIdentifier.split(separator: "/") {
                 let normalized = MatchingTextNormalizer.normalize(
                     String(component).replacingOccurrences(of: "_", with: " ")

@@ -2,16 +2,9 @@ import Foundation
 import Observation
 import os
 
-/// Owns the 我的 form: a `ProfileDraft` snapshot, live matching-gate hints, and the save state.
-///
-/// The ViewModel never touches `ModelContext`; it reads and writes the single `UserProfile`
-/// through `UserProfileRepository`. An optional `MatchingLexicon` powers the skill picker; when the
-/// lexicon is unavailable, skill selection is disabled while every other field stays editable.
 @Observable
 @MainActor
 final class ProfileViewModel {
-    private static let minimumResolvableSkills = 3
-
     private let repository: any UserProfileRepository
     private let lexicon: MatchingLexicon?
     private let dateProvider: any DateProvider
@@ -37,40 +30,35 @@ final class ProfileViewModel {
         load()
     }
 
-    /// True when dismissing the page would lose edits that were not saved.
     var hasUnsavedChanges: Bool {
         draft != savedDraft
     }
 
     // MARK: - Dictionary availability
 
-    /// Whether the skill picker can be used; the bundled lexicon may fail to load.
+    /// Only the skill picker degrades without the lexicon; every other field stays editable.
     var isSkillPickerEnabled: Bool {
         lexicon != nil
     }
 
-    /// Copy shown in place of the skill picker when the lexicon is unavailable.
     var skillAvailabilityMessage: String? {
         lexicon == nil ? "技能词典暂不可用" : nil
     }
 
-    /// Every skill in the loaded dictionary, grouped by category in the picker.
     var allSkills: [Skill]? {
         lexicon?.skillDictionary.skills
     }
 
     // MARK: - Matching gate hints
 
-    /// Live hint for the skill gate. `nil` once three skills resolve or when the lexicon is
-    /// unavailable (the picker shows the dictionary-unavailable message instead).
+    /// No hint without a lexicon — the picker already shows the unavailable message instead.
     var skillGateHint: String? {
         guard lexicon != nil else { return nil }
-        let remaining = max(0, Self.minimumResolvableSkills - resolvableSkillCount)
+        let remaining = max(0, MatchingEngine.minimumResolvableSkills - resolvableSkillCount)
         guard remaining > 0 else { return nil }
         return "再选 \(remaining) 个技能后才会计算匹配"
     }
 
-    /// Live hint for the target-role gate. `nil` once at least one non-blank role exists.
     var targetRoleGateHint: String? {
         let hasTargetRole = draft.targetRoles.contains { TagList.normalized($0) != nil }
         return hasTargetRole ? nil : "填写目标方向后才会计算匹配"
@@ -100,12 +88,10 @@ final class ProfileViewModel {
         lexicon?.skillDictionary
     }
 
-    /// Number of selected skills shown in the form.
     var selectedSkillCount: Int {
         draft.skills.count
     }
 
-    /// Number of selected skills that resolve to a dictionary entry.
     var resolvableSkillCount: Int {
         resolvedSkillIDs.count
     }
@@ -115,9 +101,6 @@ final class ProfileViewModel {
         return Set(draft.skills.compactMap { skillDictionary.skill(named: $0)?.id })
     }
 
-    /// Resolves a canonical dictionary name case-insensitively and appends it once.
-    ///
-    /// Unknown names and duplicates are ignored. Returns whether the selection changed.
     @discardableResult
     func addSkill(named rawName: String) -> Bool {
         guard let skillDictionary, let skill = skillDictionary.skill(named: rawName) else {
@@ -151,7 +134,6 @@ final class ProfileViewModel {
         draft.skills.removeAll { skillDictionary.skill(named: $0)?.id == skill.id }
     }
 
-    /// Loads the single profile via fetch-or-create and resets the draft baseline.
     func load() {
         do {
             let profile = try repository.fetchOrCreateProfile()
@@ -178,7 +160,6 @@ final class ProfileViewModel {
         }
     }
 
-    /// Writes the draft back through the repository. Empty fields are allowed.
     func save() {
         guard !isSaving else { return }
         guard let profile else {
@@ -215,12 +196,10 @@ final class ProfileViewModel {
 
     // MARK: - Display helpers
 
-    /// Common time zones plus the draft's current identifier, for the picker.
     var timeZoneChoices: [TimeZoneOption] {
         TimeZoneCatalog.options(including: draft.timeZoneIdentifier)
     }
 
-    /// Digits-only text for the optional graduation year field; blank maps to `nil`.
     var graduationYearText: String {
         get { draft.graduationYear.map(String.init) ?? "" }
         set {
@@ -249,14 +228,11 @@ final class ProfileViewModel {
         }
     }
 
-    /// Drops unsaved edits and restores the last saved snapshot.
     func discardChanges() {
         draft = savedDraft
         saveErrorMessage = nil
     }
 
-    /// Stores only canonical dictionary names, deduplicated by id and in first-seen order.
-    /// Unknown names are ignored (the matching engine ignores them too).
     private func canonicalSkills(from rawSkills: [String]) -> [String] {
         guard let skillDictionary else { return rawSkills }
 
