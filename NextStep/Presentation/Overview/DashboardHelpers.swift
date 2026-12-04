@@ -2,15 +2,8 @@ import Foundation
 import SwiftUI
 import UIKit
 
-/// What the board is made of: the derived `DashboardSnapshot` and the pure builder that produces it,
-/// the board's own date copy, and the hand-written preview fixture. No view lives here — the rows are
-/// in `DashboardComponents.swift`.
-
-/// One upcoming node on the overview.
-///
-/// Events are derived values: nothing here is persisted. Only the deadline produces an event
-/// (ADR-0005), at most one per application. Past events do not enter the agenda; the overview
-/// reports them as a count instead.
+/// One upcoming node on the overview. Derived, never persisted; the deadline produces at most one
+/// event per application (ADR-0005).
 struct DashboardEvent: Identifiable {
     let id: String
     let application: Application
@@ -18,16 +11,11 @@ struct DashboardEvent: Identifiable {
 
     var applicationID: UUID { application.id }
 
-    /// The node's name, from the shared copy: a round on the instant supplies its label,
-    /// otherwise 「截止」.
     var title: String {
         ApplicationNodeCopy.title(forNodeAt: date, of: application)
     }
 }
 
-/// The derived, read-only overview: today's and the next seven days' nodes, progress counts, the
-/// overdue count, and the most recently updated applications. `now` and `calendar` are injected to
-/// keep the windows deterministic in tests.
 struct DashboardSnapshot {
     let todayEvents: [DashboardEvent]
     let upcomingEvents: [DashboardEvent]
@@ -40,7 +28,6 @@ struct DashboardSnapshot {
     var hasEvents: Bool { !todayEvents.isEmpty || !upcomingEvents.isEmpty }
 }
 
-/// Pure dashboard derivation over all applications. No ViewModel, ModelContext, or I/O.
 enum DashboardBuilder {
     static func snapshot(
         applications: [Application],
@@ -88,7 +75,6 @@ enum DashboardBuilder {
         )
     }
 
-    /// Latest modification first; equal instants order by application id ascending.
     private static func recentOrder(_ lhs: Application, _ rhs: Application) -> Bool {
         if lhs.lastModifiedAt != rhs.lastModifiedAt {
             return lhs.lastModifiedAt > rhs.lastModifiedAt
@@ -96,7 +82,7 @@ enum DashboardBuilder {
         return lhs.id.uuidString < rhs.id.uuidString
     }
 
-    /// Time ascending; equal instants order by application id, matching the applications list.
+    /// Equal instants order by application id, matching the applications list.
     private static func eventOrder(_ lhs: DashboardEvent, _ rhs: DashboardEvent) -> Bool {
         if lhs.date != rhs.date {
             return lhs.date < rhs.date
@@ -107,9 +93,8 @@ enum DashboardBuilder {
 
 // MARK: - Preview
 
-/// The board's preview fixture, written by hand: five applications, the snapshot that renders them,
-/// and an in-memory container for the router and the clock. Hand-built rather than derived, so the
-/// preview shows what the board does with given values — and does not move when derivation changes.
+/// Hand-built rather than derived, so the preview shows what the board does with given values —
+/// and does not move when derivation changes.
 private func dashboardPreviewFixture() -> (snapshot: DashboardSnapshot, container: AppContainer) {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(identifier: "Asia/Shanghai")!
@@ -117,7 +102,6 @@ private func dashboardPreviewFixture() -> (snapshot: DashboardSnapshot, containe
         calendar.date(from: DateComponents(year: 2026, month: 11, day: day, hour: hour))!
     }
 
-    // 今天 14:00 一面 · 后天 09:00 二面 · 昨天已过 · 一个 offer · 一个没有节点的想投
     let today = Application(
         companyName: "字节跳动",
         roleTitle: "iOS 工程师",
@@ -152,7 +136,6 @@ private func dashboardPreviewFixture() -> (snapshot: DashboardSnapshot, containe
         createdAt: instant(day: 9, hour: 8)
     )
 
-    // A round on the node's instant names it, the same way the app does it.
     today.interviewRounds = [InterviewRound(
         scheduledAt: instant(day: 9, hour: 14),
         format: .video,
@@ -175,7 +158,6 @@ private func dashboardPreviewFixture() -> (snapshot: DashboardSnapshot, containe
             application: later,
             date: instant(day: 11, hour: 9)
         )],
-        // 进行中 = 已投两个 + 面试一个 + 想投一个；offer 不计入 active。议程两条；已过一条。
         activeCount: 4,
         upcomingCount: 2,
         overdueCount: 1,
@@ -194,8 +176,7 @@ private func dashboardPreviewFixture() -> (snapshot: DashboardSnapshot, containe
 #Preview("看板 · 有节点") {
     let fixture = dashboardPreviewFixture()
 
-    // Same chrome as `OverviewView` (horizontal 20, top 8, bottom 28, grouped background), so the
-    // preview shows the spacing the page actually ships.
+    // Same chrome as `OverviewView`, so the preview shows the spacing the page actually ships.
     ScrollView {
         DashboardView(snapshot: fixture.snapshot)
             .padding(.horizontal, 20)
