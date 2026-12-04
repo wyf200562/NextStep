@@ -51,4 +51,4 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 
 ## History: local markdown issues
 
-Before this repo moved to GitHub, issues and specs lived as markdown files under `.scratch/<feature>/` (`spec.md` plus `issues/NN-<slug>.md`, triage state as a `Status:` line). Those files remain as a historical record and are gitignored; they are no longer the issue tracker. When a skill needs an existing ticket, look it up in GitHub issues, not in `.scratch/`.
+Before this repo moved to GitHub, issues and specs lived as markdown files under the gitignored .scratch/<feature>/ directory (`spec.md` plus `issues/NN-<slug>.md`, triage state as a `Status:` line). Those files remain as a local historical record; they are no longer the issue tracker. When a skill needs an existing ticket, look it up in GitHub issues, not in the local .scratch/ directory.

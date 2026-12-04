@@ -19,3 +19,7 @@ The five canonical triage roles use their default label names, applied as GitHub
 ### Domain docs
 
 Single-context layout: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### Standards
+
+Judgement rules live in `CODING_STANDARDS.md`, applied at review. Mechanical rules fail a build in `NextStepTests/Conventions/` — add new mechanical checks there. Write the answer into the code — name, type, constant, assertion, test; a comment stays only when deleting it loses information.
