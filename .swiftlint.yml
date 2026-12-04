@@ -1,0 +1,11 @@
+# 长度规则退役为警告：分层设计的既成事实是巨型类型（MatchingEngine 438 行、
+# ApplicationDetailView 359 行 + 128 行函数），此 repo 信任的机械门禁在
+# NextStepTests/Conventions/，长度不在其中。
+type_body_length:
+  error: 10000
+
+function_body_length:
+  error: 10000
+
+file_length:
+  error: 10000

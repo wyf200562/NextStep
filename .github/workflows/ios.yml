@@ -1,0 +1,27 @@
+name: iOS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-test:
+    # Xcode-based image (GA 2026-10): macOS 27 with Xcode 27.x and iPhone 18 Pro preinstalled,
+    # so scripts/ios needs no overrides.
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      # Match the local toolchain (Xcode 27.0, 27A266a); bump this line when the local one moves.
+      DEVELOPER_DIR: /Applications/Xcode_27.app
+    steps:
+      - uses: actions/checkout@v4
+
+      # scripts/ios owns the loop: scheme, build/DD, the one simulator. SwiftLint runs as a
+      # build phase, so `build` is also the lint gate.
+      - name: Build
+        run: scripts/ios build
+
+      - name: Test
+        run: scripts/ios test

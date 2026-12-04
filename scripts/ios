@@ -50,7 +50,8 @@ run_xcodebuild() {
   shift
   mkdir -p "$LOG_DIR"
   set +e
-  xcodebuild -project "$PROJECT" -scheme "$SCHEME" \
+  # Build-tool plugins (SwiftLint) cannot earn trust non-interactively — CI and fresh clones need this.
+  xcodebuild -skipPackagePluginValidation -project "$PROJECT" -scheme "$SCHEME" \
     -destination "id=$(device_udid)" -derivedDataPath "$DD" "$@" >"$log" 2>&1
   local status=$?
   set -e
@@ -59,6 +60,8 @@ run_xcodebuild() {
   else
     printf 'FAIL  %s  (%s)\n' "$*" "$log"
     grep -E '(error|warning): ' "$log" | head -20 || true
+    # CI runners are ephemeral — the log must carry its own diagnosis.
+    tail -n 40 "$log"
   fi
   return "$status"
 }
