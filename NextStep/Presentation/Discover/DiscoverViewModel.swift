@@ -2,12 +2,9 @@ import Foundation
 import Observation
 import os
 
-/// Presentation state for the Discover tab: cached jobs, derived match groups, sample counts, the
-/// refresh loop, and the session-only internship display filter.
 @Observable
 @MainActor
 final class DiscoverViewModel {
-    /// The last refresh attempt's outcome. `.skipped(.fresh)` and cancellation are silent.
     enum RefreshState: Equatable {
         case idle
         case refreshing
@@ -17,28 +14,20 @@ final class DiscoverViewModel {
     }
 
     struct RefreshFailure: Equatable {
-        /// Chinese copy; raw errors are never shown.
         let message: String
     }
 
-    /// A user-facing refresh prompt. The View renders notices in amber and blocking prompts
-    /// full-screen; the ViewModel decides which applies from the cache and the outcome.
     struct RefreshPrompt: Equatable {
         let title: String
         let message: String?
     }
 
-    /// Where the single "paste a JD" entry lands. Exactly one applies per screen state; the View
-    /// switches on this instead of scattering cache/refresh booleans across its hierarchy.
     enum PasteEntryPlacement {
-        /// First frame or the empty cache's first load: render nothing so the empty-state card
-        /// cannot flash before the spinner.
+        /// Rendering nothing until the first load ends keeps the empty-state card from flashing
+        /// before the spinner.
         case none
-        /// No cache and a blocked or failed refresh: the full-screen error state owns the button.
         case blocking
-        /// No jobs at all: the dashed card is the only entry.
         case emptyCard
-        /// Jobs exist: the navigation bar's + is the only entry.
         case toolbar
     }
 
@@ -48,7 +37,6 @@ final class DiscoverViewModel {
 
     private let jobRepository: any JobRepository
     private let dateProvider: any DateProvider
-    /// `nil` means the bundled lexicon is unavailable; postings still group by stored job type.
     private let matchProvider: (any MatchProviding)?
 
     private(set) var cacheState: LoadState<[JobPosting]> = .idle
@@ -58,12 +46,11 @@ final class DiscoverViewModel {
     private(set) var isShowingAllIneligible = false
 
     private(set) var refreshState: RefreshState = .idle
-    /// The most recent *successful* refresh, used for the header and the 6-hour TTL.
+    /// Mirrors the repository's own record; the repo moves it only on success, so a failed
+    /// refresh re-reads the old value.
     private(set) var lastRefreshAt: Date?
-    /// "本次刷新 N 条" after a `.refreshed` outcome; cleared by any other outcome.
     private(set) var lastRefreshSummary: String?
 
-    /// Derived, never persisted. Recomputed on every cache load.
     private var matches: [String: MatchResult] = [:]
     private var fallbackEligibility: [String: Eligibility] = [:]
 
@@ -84,7 +71,6 @@ final class DiscoverViewModel {
         return jobs.filter { $0.jobType?.lowercased() == "internship" }
     }
 
-    /// Eligible and ineligible groups, obeying the display-only internship filter.
     var groupedJobs: DiscoverJobGroups {
         DiscoverJobGrouping.make(
             jobs: jobs,
@@ -98,7 +84,6 @@ final class DiscoverViewModel {
     var eligibleJobs: [DiscoverJobItem] { groupedJobs.eligible }
     var ineligibleJobs: [DiscoverJobItem] { groupedJobs.ineligible }
 
-    /// The ineligible group shows four rows by default and can expand to all.
     var visibleIneligibleJobs: [DiscoverJobItem] {
         isShowingAllIneligible
             ? ineligibleJobs
@@ -140,7 +125,6 @@ final class DiscoverViewModel {
         return "\(components.month ?? 1) 月 \(components.day ?? 1) 日 · 今日样本"
     }
 
-    /// "更新于 11 月 9 日 10:05"; the header footer falls back to "尚未成功刷新".
     var lastRefreshText: String {
         guard let lastRefreshAt else { return "尚未成功刷新" }
         let components = dateProvider.calendar.dateComponents(
@@ -155,13 +139,11 @@ final class DiscoverViewModel {
         refreshState == .refreshing
     }
 
-    /// The first screen shows a spinner only while the empty cache is being filled.
     var isInitialLoading: Bool {
         if case .idle = cacheState { return true }
         return jobs.isEmpty && isRefreshing
     }
 
-    /// Amber, non-blocking prompt shown above the list when a cache exists.
     var refreshNotice: RefreshPrompt? {
         guard !jobs.isEmpty else { return nil }
         switch refreshState {
@@ -182,7 +164,6 @@ final class DiscoverViewModel {
         }
     }
 
-    /// Full-screen "暂时拿不到岗位" state when a blocked or failed refresh has no cache to fall back on.
     var blockingRefreshPrompt: RefreshPrompt? {
         guard jobs.isEmpty else { return nil }
         switch refreshState {
@@ -206,15 +187,12 @@ final class DiscoverViewModel {
         }
     }
 
-    /// The single paste-a-JD entry point for the current screen state, in precedence order.
     var pasteEntryPlacement: PasteEntryPlacement {
         if isInitialLoading { return .none }
         if blockingRefreshPrompt != nil { return .blocking }
         return jobs.isEmpty ? .emptyCard : .toolbar
     }
 
-    /// First appearance: show the cache immediately, then refresh unless a fresh successful refresh
-    /// already covers a non-empty cache.
     func loadAndRefreshIfNeeded() async {
         loadCachedJobs()
         guard !Task.isCancelled else { return }
@@ -228,8 +206,7 @@ final class DiscoverViewModel {
         await refresh()
     }
 
-    /// Pull-to-refresh, retry, and the post-TTL automatic path. Ignores the 6-hour TTL; the
-    /// repository still enforces the rolling quota and the 60-second interval.
+    /// No TTL guard here — the repository still enforces the rolling quota and the 60-second interval.
     func refresh() async {
         guard !isRefreshing else { return }
         refreshState = .refreshing
@@ -282,7 +259,6 @@ final class DiscoverViewModel {
         }
     }
 
-    /// Recomputes match data for every cached posting; results are never stored.
     private func refreshMatches() {
         let cachedJobs = jobs
         guard !cachedJobs.isEmpty else {

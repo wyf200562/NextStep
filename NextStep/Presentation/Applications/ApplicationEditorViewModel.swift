@@ -2,14 +2,6 @@ import Foundation
 import Observation
 import os
 
-/// Owns the application form in both create and edit modes: draft fields, inline validation, save
-/// state, and the unsaved-changes signal used to confirm discarding edits.
-///
-/// Edit mode prefills the draft from the application snapshot and saves through
-/// `ApplicationRepository.updateApplication`. Status is intentionally not editable here; it only
-/// changes through the detail status flow so the state machine and history stay consistent.
-///
-/// The ViewModel never touches `ModelContext`; writes go through `ApplicationRepository`.
 @Observable
 @MainActor
 final class ApplicationEditorViewModel {
@@ -18,7 +10,6 @@ final class ApplicationEditorViewModel {
         case edit(Application)
     }
 
-    /// The values a save would persist, used to decide whether edits would be lost.
     private struct Draft: Equatable {
         let companyName: String
         let roleTitle: String
@@ -32,8 +23,8 @@ final class ApplicationEditorViewModel {
     private let dateProvider: any DateProvider
     private let mode: Mode
     private let initialDraft: Draft?
-    /// The deadline selection the form opened with, composed the same way as `deadline` so the
-    /// comparison ignores stray seconds. Create mode opens without one.
+    /// Composed through the same `deadline` path, not read from the snapshot, so the comparison
+    /// ignores stray seconds.
     private var initialDeadline: Date?
 
     var companyName = ""
@@ -55,7 +46,6 @@ final class ApplicationEditorViewModel {
     private(set) var isSaving = false
     private(set) var savedApplicationID: UUID?
 
-    /// Create mode: blank draft, initial status defaults to wishlist.
     init(repository: any ApplicationRepository, dateProvider: any DateProvider) {
         self.repository = repository
         self.dateProvider = dateProvider
@@ -73,7 +63,6 @@ final class ApplicationEditorViewModel {
         ) ?? today
     }
 
-    /// Edit mode: prefilled from the snapshot; status is not editable and is not saved.
     init(
         repository: any ApplicationRepository,
         dateProvider: any DateProvider,
@@ -123,17 +112,15 @@ final class ApplicationEditorViewModel {
         return false
     }
 
-    /// The status date is only editable for historical backfill; wishlist means "not applied yet".
+    /// Wishlist means "not applied yet" — there is no status date to backfill.
     var showsStatusDate: Bool {
         initialStatus != .wishlist
     }
 
-    /// Upper bound for the status date picker; backfilling past dates is allowed.
     var currentDate: Date {
         dateProvider.now
     }
 
-    /// The deadline instant: the chosen day plus either the chosen time or the 09:00 default.
     var deadline: Date? {
         guard hasDeadline else { return nil }
 
@@ -151,16 +138,12 @@ final class ApplicationEditorViewModel {
         return calendar.date(from: components)
     }
 
-    /// True when the composed deadline differs from the one the form opened with. The inline hints
-    /// only appear after such an edit: the default selection is noise, not a warning. Returning to
-    /// the original value turns them off again.
     var hasEditedDeadlineSelection: Bool {
         deadline != initialDeadline
     }
 
-    /// ADR-0005 decision 8: the chosen instant is already past, so the UI will mark it 「已过」.
-    /// A hint only — it never blocks the save. Ended statuses are exempt: they show no node at all
-    /// (spec 「终态没有节点」), so promising 「已过」 there would be a lie.
+    /// ADR-0005: the instant is already past, so the UI will mark it 「已过」 — a hint, never a block.
+    /// Ended statuses are exempt: they show no node at all, so promising 「已过」 there would be a lie.
     var pastDeadlineHint: String? {
         guard let hintedDeadline,
               ApplicationDeadlineWindow.isPast(hintedDeadline, now: currentDate),
@@ -169,9 +152,9 @@ final class ApplicationEditorViewModel {
         return "这个时刻已经过去了，会显示为已过"
     }
 
-    /// ADR-0005 decision 10: a round already sits on the chosen instant but the status was never
-    /// advanced, so the status flow (and its `StatusChange` history) is still owed. The status is
-    /// read here only to decide whether to remind — never to derive the node's title.
+    /// ADR-0005: the deadline moved to the round's time but the status never advanced, so the
+    /// status flow and its `StatusChange` history are still owed. Status is read only to decide
+    /// whether to remind — never to derive the node's title.
     var staleStatusHint: String? {
         guard let hintedDeadline, let application = editingApplication else { return nil }
         guard application.status == .applied || application.status == .oa else { return nil }
@@ -182,7 +165,8 @@ final class ApplicationEditorViewModel {
         return "\(instant) 这一轮面试，状态仍是 \(application.status.displayName)——到详情页改成面试"
     }
 
-    /// Both hints share this gate: an edited selection that still has a deadline.
+    /// Both hints share this gate: an edited selection that still has a deadline. An untouched
+    /// default is noise, not a warning.
     private var hintedDeadline: Date? {
         guard hasEditedDeadlineSelection else { return nil }
         return deadline
@@ -193,14 +177,11 @@ final class ApplicationEditorViewModel {
         return nil
     }
 
-    /// The status a save would leave behind: the draft's in create mode, the application's own in
-    /// edit mode (status is not editable there).
     private var draftStatus: ApplicationStatus {
         if case .edit(let application) = mode { return application.status }
         return initialStatus
     }
 
-    /// True when dismissing the form would lose user input.
     var hasUnsavedChanges: Bool {
         if let initialDraft {
             return currentDraft != initialDraft
@@ -240,6 +221,7 @@ final class ApplicationEditorViewModel {
                     jobPosting: nil
                 )
                 savedApplicationID = application.id
+            // The draft carries no status — edit mode never writes it; only the detail status flow does.
             case .edit(let application):
                 try repository.updateApplication(application, with: draft)
                 savedApplicationID = application.id

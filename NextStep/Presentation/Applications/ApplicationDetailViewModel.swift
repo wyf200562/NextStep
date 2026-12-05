@@ -2,11 +2,6 @@ import Foundation
 import Observation
 import os
 
-/// Owns the application detail screen: loading, status-transition intents, and deletion.
-///
-/// The status targets, confirmation flags, and validity all come from `ApplicationStateMachine`, so
-/// the UI never duplicates the transition table. The ViewModel never touches `ModelContext`; every
-/// write goes through `ApplicationRepository`.
 @Observable
 @MainActor
 final class ApplicationDetailViewModel {
@@ -19,13 +14,9 @@ final class ApplicationDetailViewModel {
     private(set) var isChangingStatus = false
     private(set) var isDeleting = false
     private(set) var isSavingRound = false
-    /// True after a future round was added while the application is applied or oa; the UI asks
-    /// whether to move the application to interview.
     private(set) var isPromptingMarkAsInterview = false
-    /// Chinese copy for a failed status change, round write, or deletion; raw errors are never shown.
     private(set) var actionErrorMessage: String?
 
-    /// Derived, never persisted; recomputed for the associated job on every load/refresh.
     private(set) var matchResult: MatchResult?
     private(set) var matchAvailability: MatchAvailability = .unavailable
 
@@ -45,19 +36,17 @@ final class ApplicationDetailViewModel {
         state.value
     }
 
-    /// Calendar-relative UI copy uses this injected clock, never the system clock.
     var currentDate: Date {
         dateProvider.now
     }
 
-    /// Chinese load-failure copy read from the typed failure; raw errors are never shown.
     var loadErrorMessage: String? {
         guard case .failed(let error) = state else { return nil }
         return RepositoryError.message(for: error, fallback: "加载失败，请稍后重试")
     }
 
-    /// All rounds sorted by `scheduledAt` ascending with `id` as the tie-breaker; to-many
-    /// relationships are unordered.
+    /// SwiftData to-many relationships arrive unordered, so the display order — and the id
+    /// tie-break matching the applications list — are imposed here.
     var rounds: [InterviewRound] {
         application?.interviewRounds.sorted { lhs, rhs in
             if lhs.scheduledAt != rhs.scheduledAt {
@@ -67,15 +56,12 @@ final class ApplicationDetailViewModel {
         } ?? []
     }
 
-    /// The node card's data. Shares the list row's gate and copy: nil when there is no deadline or
-    /// the status is ended, and the deadline is overdue rather than hidden once it has passed.
     var nextNode: ApplicationNode? {
         application.flatMap {
             ApplicationNodeCopy.node(for: $0, now: currentDate)
         }
     }
 
-    /// Allowed targets for the current status, in canonical display order.
     var targets: [ApplicationStatus] {
         guard let application else { return [] }
         return ApplicationStateMachine.allowedTransitions(from: application.status)
@@ -86,7 +72,6 @@ final class ApplicationDetailViewModel {
         return ApplicationStateMachine.requiresConfirmation(from: application.status, to: target)
     }
 
-    /// True when reaching `target` means explicitly reopening a terminated application.
     func isReopen(to target: ApplicationStatus) -> Bool {
         guard let application else { return false }
         return ApplicationStateMachine.reopenTargets(from: application.status).contains(target)
@@ -97,13 +82,11 @@ final class ApplicationDetailViewModel {
         reload()
     }
 
-    /// Refetches the application without flashing the loading state; used after an edit save.
+    /// No loading state — an in-place refetch must not flash the screen.
     func refresh() {
         reload()
     }
 
-    /// Attempts a status change. Returns false and exposes Chinese copy when the transition is
-    /// illegal or the save fails.
     @discardableResult
     func changeStatus(to newStatus: ApplicationStatus, note: String?) -> Bool {
         guard let application, !isChangingStatus else { return false }
@@ -138,7 +121,6 @@ final class ApplicationDetailViewModel {
         }
     }
 
-    /// Deletes the application. Returns false and exposes Chinese copy when the save fails.
     @discardableResult
     func delete() -> Bool {
         guard let application, !isDeleting else { return false }
@@ -161,8 +143,7 @@ final class ApplicationDetailViewModel {
 
     // MARK: - Interview rounds
 
-    /// Adds a round. A future round for an applied/oa application asks whether to mark the
-    /// application as interviewing; adding never changes the status by itself.
+    /// Adding a round never advances the status — only confirming the prompt does.
     @discardableResult
     func addRound(
         scheduledAt: Date,
@@ -203,7 +184,6 @@ final class ApplicationDetailViewModel {
         }
     }
 
-    /// Edits a round. Neither the round result nor a future time changes the application status.
     @discardableResult
     func updateRound(
         _ round: InterviewRound,
@@ -241,7 +221,6 @@ final class ApplicationDetailViewModel {
         }
     }
 
-    /// Deletes a round; the application status is never touched.
     @discardableResult
     func deleteRound(_ round: InterviewRound) -> Bool {
         guard !isSavingRound else { return false }
@@ -263,7 +242,6 @@ final class ApplicationDetailViewModel {
         }
     }
 
-    /// Confirms the mark-as-interview prompt through the state machine-backed status change.
     @discardableResult
     func confirmMarkAsInterview() -> Bool {
         guard isPromptingMarkAsInterview else { return false }
@@ -271,7 +249,6 @@ final class ApplicationDetailViewModel {
         return changeStatus(to: .interview, note: nil)
     }
 
-    /// Dismisses the prompt without touching the application.
     func cancelMarkAsInterviewPrompt() {
         isPromptingMarkAsInterview = false
     }
@@ -298,7 +275,6 @@ final class ApplicationDetailViewModel {
         }
     }
 
-    /// Recomputes the compact match summary for the associated posting; nothing is persisted.
     private func evaluateMatch(for posting: JobPosting?) {
         guard let posting, let matchProvider else {
             clearMatch()

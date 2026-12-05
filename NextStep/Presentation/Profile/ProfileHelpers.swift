@@ -1,13 +1,7 @@
 import Foundation
 
-/// The values the profile form needs but does not own: the editable draft, the skill and time-zone
-/// catalogues, and the tag trimming both the view and its view model call.
-
-/// Editable snapshot of the single `UserProfile`.
-///
-/// The ViewModel mutates this value and only writes it back to the model on an explicit save.
-/// `skills` holds canonical `Skill.name` values; dates and the graduation year are display-only
-/// in v1 and never feed the match score.
+/// Editable snapshot of the single `UserProfile`. `skills` holds canonical `Skill.name` values only;
+/// the dates and the graduation year are display-only and never feed the match score.
 nonisolated struct ProfileDraft: Equatable, Sendable {
     var skills: [String] = []
     var targetRoles: [String] = []
@@ -36,7 +30,6 @@ nonisolated struct ProfileDraft: Equatable, Sendable {
     }
 }
 
-/// One category section in the skill picker.
 nonisolated struct SkillCategoryGroup: Identifiable, Equatable, Sendable {
     let category: String
     let skills: [Skill]
@@ -44,10 +37,6 @@ nonisolated struct SkillCategoryGroup: Identifiable, Equatable, Sendable {
     var id: String { category }
 }
 
-/// Pure grouping and search for the skill picker.
-///
-/// Categories keep the dictionary's first-appearance order; search matches canonical names and
-/// aliases after the shared normalization pipeline.
 nonisolated enum SkillCatalog {
     static func groups(from skills: [Skill], matching query: String) -> [SkillCategoryGroup] {
         let normalizedQuery = MatchingTextNormalizer.normalize(query)
@@ -78,10 +67,6 @@ nonisolated enum SkillCatalog {
     }
 }
 
-/// Pure helpers for the free-text tag lists on the 我的 tab: target roles and preferred locations.
-///
-/// Tags are trimmed, blanks are rejected, and duplicates are compared case- and
-/// diacritic-insensitively so "Remote" and "remote" stay one tag.
 nonisolated enum TagList {
     static func normalized(_ raw: String) -> String? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -105,16 +90,11 @@ nonisolated enum TagList {
     }
 }
 
-/// One choice in the profile's time-zone picker.
 nonisolated struct TimeZoneOption: Identifiable, Equatable, Sendable {
     let id: String
     let displayName: String
 }
 
-/// The common time zones offered by the 我的 tab.
-///
-/// The profile's current identifier is always included (at the front when it is not part of the
-/// common list) so the picker never shows an empty selection.
 nonisolated enum TimeZoneCatalog {
     static let commonIdentifiers: [String] = [
         "Asia/Shanghai",
