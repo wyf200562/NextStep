@@ -69,7 +69,7 @@ struct ApplicationEditorViewModelTests {
         let viewModel = makeViewModel(fake: fake)
         fillRequiredFields(viewModel)
 
-        for invalid in ["not a url", "example.com", "ftp://example.com"] {
+        for invalid in ["not a url", "not-a-url", "ftp://example.com"] {
             viewModel.jobURLText = invalid
             viewModel.save()
             #expect(viewModel.jobURLError == "请输入合法的岗位链接", "\(invalid) should be rejected")
@@ -82,6 +82,29 @@ struct ApplicationEditorViewModelTests {
         #expect(viewModel.jobURLError == nil)
         #expect(fake.createCalls.count == 1)
         #expect(fake.createCalls.first?.draft.jobURL == URL(string: "https://example.com/jobs/7"))
+
+        // A forgotten https:// prefix completes instead of failing validation.
+        viewModel.jobURLText = "example.com/jobs/8"
+        viewModel.save()
+
+        #expect(viewModel.jobURLError == nil)
+        #expect(fake.createCalls.count == 2)
+        #expect(fake.createCalls.last?.draft.jobURL == URL(string: "https://example.com/jobs/8"))
+    }
+
+    @Test("unparseable link text shows the error before any save")
+    func invalidLinkTextShowsTheErrorBeforeSaving() {
+        let fake = FakeApplicationRepository()
+        let viewModel = makeViewModel(fake: fake)
+
+        #expect(viewModel.jobURLError == nil)
+
+        viewModel.jobURLText = "not a url"
+        #expect(viewModel.jobURLError == "请输入合法的岗位链接")
+        #expect(fake.createCalls.isEmpty)
+
+        viewModel.jobURLText = "example.com/jobs/7"
+        #expect(viewModel.jobURLError == nil)
     }
 
     @Test("a deadline defaults to 09:00 and uses the chosen time only when enabled")
@@ -220,11 +243,21 @@ struct ApplicationEditorViewModelTests {
         #expect(viewModel.hasUnsavedChanges)
     }
 
+    @Test("create mode counts unsaveable link text as unsaved")
+    func createModeCountsUnsaveableLinkTextAsUnsaved() {
+        let viewModel = makeViewModel(fake: FakeApplicationRepository())
+
+        viewModel.jobURLText = "not a url"
+
+        #expect(viewModel.hasUnsavedChanges)
+    }
+
     // MARK: - Edit mode
 
     private func makeEditingApplication(
         status: ApplicationStatus = .applied,
         deadline: Date? = nil,
+        jobURL: URL? = URL(string: "https://example.com/jobs/42"),
         roundsAt roundInstants: [Date] = []
     ) -> Application {
         let application = Application(
@@ -238,7 +271,7 @@ struct ApplicationEditorViewModelTests {
                 from: DateComponents(year: 2026, month: 11, day: 20, hour: 14, minute: 30)
             ),
             notes: "内推",
-            jobURL: URL(string: "https://example.com/jobs/42"),
+            jobURL: jobURL,
             location: "上海"
         )
         application.interviewRounds = roundInstants.map {
@@ -358,6 +391,37 @@ struct ApplicationEditorViewModelTests {
         #expect(viewModel.hasUnsavedChanges)
 
         viewModel.hasDeadline = true
+        #expect(viewModel.hasUnsavedChanges == false)
+    }
+
+    @Test("edit mode counts unsaveable link text as unsaved")
+    func editModeCountsUnsaveableLinkTextAsUnsaved() {
+        let viewModel = makeEditViewModel(
+            fake: FakeApplicationRepository(),
+            application: makeEditingApplication(jobURL: nil)
+        )
+
+        #expect(viewModel.hasUnsavedChanges == false)
+
+        viewModel.jobURLText = "not a url"
+
+        #expect(viewModel.jobURLError == "请输入合法的岗位链接")
+        #expect(viewModel.hasUnsavedChanges)
+    }
+
+    @Test("stray seconds in the stored deadline never read as an edit")
+    func straySecondsInStoredDeadlineNeverReadAsAnEdit() throws {
+        let deadline = try #require(
+            calendar.date(
+                from: DateComponents(year: 2026, month: 11, day: 20, hour: 14, minute: 30, second: 37)
+            )
+        )
+        let viewModel = makeEditViewModel(
+            fake: FakeApplicationRepository(),
+            application: makeEditingApplication(deadline: deadline)
+        )
+
+        #expect(viewModel.hasEditedDeadlineSelection == false)
         #expect(viewModel.hasUnsavedChanges == false)
     }
 

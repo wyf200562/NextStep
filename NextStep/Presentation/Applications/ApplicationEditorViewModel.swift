@@ -10,22 +10,10 @@ final class ApplicationEditorViewModel {
         case edit(Application)
     }
 
-    private struct Draft: Equatable {
-        let companyName: String
-        let roleTitle: String
-        let jobURLText: String
-        let locationText: String
-        let notesText: String
-        let deadline: Date?
-    }
-
     private let repository: any ApplicationRepository
     private let dateProvider: any DateProvider
     private let mode: Mode
-    private let initialDraft: Draft?
-    /// Composed through the same `deadline` path, not read from the snapshot, so the comparison
-    /// ignores stray seconds.
-    private var initialDeadline: Date?
+    private var initialDraft: ApplicationDraft?
 
     var companyName = ""
     var roleTitle = ""
@@ -41,7 +29,6 @@ final class ApplicationEditorViewModel {
 
     private(set) var companyError: String?
     private(set) var roleError: String?
-    private(set) var jobURLError: String?
     private(set) var saveErrorMessage: String?
     private(set) var isSaving = false
     private(set) var savedApplicationID: UUID?
@@ -50,8 +37,6 @@ final class ApplicationEditorViewModel {
         self.repository = repository
         self.dateProvider = dateProvider
         self.mode = .create
-        self.initialDraft = nil
-        self.initialDeadline = nil
         self.statusDate = dateProvider.now
         let today = dateProvider.calendar.startOfDay(for: dateProvider.now)
         self.deadlineDay = today
@@ -96,15 +81,16 @@ final class ApplicationEditorViewModel {
         self.jobURLText = application.jobURL?.absoluteString ?? ""
         self.locationText = application.location ?? ""
         self.notesText = application.notes ?? ""
-        self.initialDraft = Draft(
+        // The snapshot's deadline runs through the same `deadline` composition as every comparison
+        // after it, so stray seconds in the stored instant never read as an edit.
+        self.initialDraft = ApplicationDraft(
             companyName: application.companyName,
             roleTitle: application.roleTitle,
-            jobURLText: application.jobURL?.absoluteString ?? "",
-            locationText: application.location ?? "",
-            notesText: application.notes ?? "",
-            deadline: application.deadline
+            jobURL: application.jobURL,
+            location: application.location,
+            notes: application.notes,
+            deadline: self.deadline
         )
-        self.initialDeadline = self.deadline
     }
 
     var isEditing: Bool {
@@ -139,7 +125,7 @@ final class ApplicationEditorViewModel {
     }
 
     var hasEditedDeadlineSelection: Bool {
-        deadline != initialDeadline
+        deadline != initialDraft?.deadline
     }
 
     /// ADR-0005: the instant is already past, so the UI will mark it 「已过」 — a hint, never a block.
@@ -182,17 +168,14 @@ final class ApplicationEditorViewModel {
         return initialStatus
     }
 
+    /// True when dismissing the form would lose user input — link text that cannot be saved counts.
     var hasUnsavedChanges: Bool {
         if let initialDraft {
-            return currentDraft != initialDraft
+            return currentDraft != initialDraft || hasUnsaveableLinkText
         }
-        return !trimmed(companyName).isEmpty
-            || !trimmed(roleTitle).isEmpty
+        return currentDraft != Self.pristineCreateDraft
             || initialStatus != .wishlist
-            || hasDeadline
-            || !trimmed(jobURLText).isEmpty
-            || !trimmed(locationText).isEmpty
-            || !trimmed(notesText).isEmpty
+            || hasUnsaveableLinkText
     }
 
     func save() {
@@ -204,14 +187,7 @@ final class ApplicationEditorViewModel {
         defer { isSaving = false }
 
         do {
-            let draft = ApplicationDraft(
-                companyName: trimmed(companyName),
-                roleTitle: trimmed(roleTitle),
-                jobURL: parsedJobURL,
-                location: nilIfBlank(locationText),
-                notes: nilIfBlank(notesText),
-                deadline: deadline
-            )
+            let draft = currentDraft
             switch mode {
             case .create:
                 let application = try repository.createApplication(
@@ -234,35 +210,45 @@ final class ApplicationEditorViewModel {
         }
     }
 
-    private var currentDraft: Draft {
-        Draft(
+    private var currentDraft: ApplicationDraft {
+        ApplicationDraft(
             companyName: trimmed(companyName),
             roleTitle: trimmed(roleTitle),
-            jobURLText: trimmed(jobURLText),
-            locationText: trimmed(locationText),
-            notesText: trimmed(notesText),
+            jobURL: parsedJobURL,
+            location: nilIfBlank(locationText),
+            notes: nilIfBlank(notesText),
             deadline: deadline
         )
+    }
+
+    /// The untouched create form; both branches of `hasUnsavedChanges` diff against a baseline.
+    private static let pristineCreateDraft = ApplicationDraft(
+        companyName: "",
+        roleTitle: "",
+        jobURL: nil,
+        location: nil,
+        notes: nil,
+        deadline: nil
+    )
+
+    private var hasUnsaveableLinkText: Bool {
+        initialDraft?.jobURL == nil && parsedJobURL == nil && !trimmed(jobURLText).isEmpty
+    }
+
+    /// Blank input is fine; anything unparseable gets the same message save would show.
+    var jobURLError: String? {
+        trimmed(jobURLText).isEmpty || parsedJobURL != nil ? nil : "请输入合法的岗位链接"
     }
 
     @discardableResult
     private func validate() -> Bool {
         companyError = trimmed(companyName).isEmpty ? "请填写公司" : nil
         roleError = trimmed(roleTitle).isEmpty ? "请填写职位" : nil
-
-        let rawURL = trimmed(jobURLText)
-        if rawURL.isEmpty {
-            jobURLError = nil
-        } else {
-            jobURLError = WebURL.parse(rawURL) == nil ? "请输入合法的岗位链接" : nil
-        }
-
         return companyError == nil && roleError == nil && jobURLError == nil
     }
 
     private var parsedJobURL: URL? {
-        let rawURL = trimmed(jobURLText)
-        return rawURL.isEmpty ? nil : WebURL.parse(rawURL)
+        WebURL.parse(jobURLText)
     }
 
     private func trimmed(_ value: String) -> String {
