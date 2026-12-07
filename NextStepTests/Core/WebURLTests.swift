@@ -9,17 +9,25 @@ struct WebURLTests {
         "http://example.com",
         "HTTPS://Example.com/jobs/1",
         "  https://example.com/jobs/1  ",
+        "example.com/jobs/1",
+        "  www.example.com  ",
     ])
     func acceptsAbsoluteHTTPURLsWithAHost(raw: String) {
         #expect(WebURL.parse(raw) != nil)
     }
 
+    @Test func schemeLessInputIsCompletedToHTTPS() throws {
+        let url = try #require(WebURL.parse("example.com/jobs/1"))
+
+        #expect(url == URL(string: "https://example.com/jobs/1"))
+    }
+
     @Test(arguments: [
-        "example.com/jobs/1",
         "ftp://example.com/job",
         "not-a-url",
         "https://",
         "mailto:jobs@example.com",
+        "localhost:3000",
         "   ",
         "",
     ])

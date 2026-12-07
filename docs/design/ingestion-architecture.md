@@ -227,7 +227,7 @@ flowchart TB
 
 - 手动导入**不写 `RefreshLedger`**，不消耗 Remotive 配额。
 - 未选岗位类型且标题含 `intern` / `实习` → 保存为 `internship`；标签 trim、去空、按首次出现去重。
-- 校验分两层：ViewModel 做内联提示，`ManualJobSource` 是最终防线；链接必须是带 host 的 http(s) 地址（`WebURL.isValid`）。
+- 校验分两层：ViewModel 做内联提示，`ManualJobSource` 是最终防线；链接必须是带 host 的 http(s) 地址（`WebURL.isValid`），入口对无 scheme 的输入补全 `https://`（补全后的 host 必须含点）。
 - 保存成功后直接进入岗位详情，从那里匹配并导入申请；返回 Discover 时 `onAppear` 重读缓存。
 
 ## 5. 草稿到持久化：upsert 内部
