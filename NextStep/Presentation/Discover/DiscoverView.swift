@@ -26,12 +26,10 @@ struct DiscoverView: View {
                 // The + is the only paste entry once jobs exist; the empty card and the blocking
                 // state own theirs, so this must not appear alongside them.
                 if viewModel.pasteEntryPlacement == .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
+                    ToolbarItem(placement: .primaryAction) {
                         NavigationLink(value: DiscoverRoute.manualImport) {
-                            Text("＋")
-                                .font(.title3.weight(.semibold))
+                            Label("粘贴 JD", systemImage: "plus")
                         }
-                        .accessibilityLabel("粘贴 JD")
                     }
                 }
             }
