@@ -6,9 +6,6 @@
 	objectVersion = 110;
 	objects = {
 
-/* Begin PBXBuildFile section */
-/* End PBXBuildFile section */
-
 /* Begin PBXContainerItemProxy section */
 		A1000000000000000000000A /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -111,8 +108,6 @@
 				E33808A1309C4EF60098086F /* NextStep */,
 			);
 			name = NextStep;
-			packageProductDependencies = (
-			);
 			productName = NextStep;
 			productReference = E338089F309C4EF60098086F /* NextStep.app */;
 			productType = "com.apple.product-type.application";
