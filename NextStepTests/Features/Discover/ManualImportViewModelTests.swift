@@ -47,7 +47,7 @@ struct ManualImportViewModelTests {
         viewModel.title = "iOS 开发实习生"
         viewModel.companyName = "星舟科技"
         viewModel.descriptionPlainText = "参与 iOS 开发"
-        viewModel.jobURLText = "example.com/jobs/1"
+        viewModel.jobURLText = "ftp://example.com/jobs/1"
 
         let savedID = await viewModel.save()
 
