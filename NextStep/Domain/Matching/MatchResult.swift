@@ -31,10 +31,8 @@ nonisolated enum Confidence: String, CaseIterable, Sendable {
     }
 }
 
-/// The four scoring components. `total` is derived and never persisted.
-///
-/// An engine implementation detail: the protocol promises that a score is explainable, not that
-/// these dimensions and weights survive a future scoring strategy.
+/// The four scoring components. `total` is derived and never persisted; the weights are engine
+/// details a future strategy may replace — see `docs/adr/0007-match-providing-single-seam.md`.
 nonisolated struct MatchComponents: Sendable, Equatable {
     let skills: Int
     let direction: Int
@@ -79,11 +77,8 @@ nonisolated struct SkillEvidence: Sendable, Equatable, Hashable {
     let matchedAlias: String
 }
 
-/// A derived, never-persisted explanation of how a posting matches the user profile.
-///
-/// Promised fields: `eligibility`, `score`, `band`, `matchedSkills`, `missingSkills`, `reason`.
-/// `components`, `confidence`, and `evidence` describe the current engine and may change when the
-/// scoring strategy changes.
+/// A derived, never-persisted explanation of how a posting matches the user profile; which fields
+/// outlive a future scoring strategy is decided in `docs/adr/0007-match-providing-single-seam.md`.
 nonisolated struct MatchResult: Sendable, Equatable {
     /// `nil` for ineligible postings.
     let score: Int?

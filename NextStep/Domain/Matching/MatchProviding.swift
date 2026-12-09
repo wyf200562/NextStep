@@ -1,10 +1,6 @@
 import Foundation
 
-/// The single seam through which the app asks for matching.
-///
-/// `MatchService` reads the profile, enforces the profile gate, and calls the pure
-/// `MatchingEngine`. None of these methods throw: failures are reported as availability or handled
-/// by degrading inside the module. Results are always recomputed, never stored.
+/// The single seam through which the app asks for matching; see `docs/adr/0007-match-providing-single-seam.md`.
 @MainActor
 protocol MatchProviding: AnyObject {
     /// Scores the batch with one profile read. Postings omitted from `results` are not scored.

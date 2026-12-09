@@ -62,6 +62,8 @@ enum MatchFixtures {
         ids.map { Skill(id: $0, name: $0, aliases: [], category: "测试") }
     }
 
+    /// Display-fixture pairing only: keeps a fabricated score and its band consistent. Engine band
+    /// rules live in `MatchingEngineTests`; this is not a weight table to edit.
     private static func band(for score: Int?) -> MatchBand? {
         guard let score else { return nil }
         if score >= 75 { return .strong }
