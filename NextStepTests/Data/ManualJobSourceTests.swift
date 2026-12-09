@@ -14,7 +14,7 @@ struct ManualJobSourceTests {
             descriptionPlainText: "\n 参与 iOS App 开发。\n",
             jobURL: jobURL,
             location: "  远程 · 中国 ",
-            jobType: " Internship ",
+            jobType: .internship,
             tags: [" Swift ", "", "  ", "SwiftUI", "Swift"]
         )
         let source = ManualJobSource(input: input, id: fixedID)
@@ -31,7 +31,7 @@ struct ManualJobSourceTests {
         #expect(draft.descriptionPlainText == "参与 iOS App 开发。")
         #expect(draft.jobURL == jobURL)
         #expect(draft.location == "远程 · 中国")
-        #expect(draft.jobType == "internship")
+        #expect(draft.jobType == .internship)
         #expect(draft.tags == ["Swift", "SwiftUI"])
         #expect(draft.externalJobID == nil)
         #expect(draft.publishedAt == nil)
@@ -68,32 +68,16 @@ struct ManualJobSourceTests {
         }
     }
 
-    @Test(arguments: [
-        ("iOS Intern", nil, "internship"),
-        ("Platform Interns", nil, "internship"),
-        ("市场实习生", "", "internship"),
-        ("INTERN, Platform", "  ", "internship"),
-        ("iOS Intern", "full_time", "full_time"),
-        ("Backend Engineer", nil, nil),
-        ("Backend Engineer", "  ", nil),
-        ("Internal Tools Engineer", nil, nil),
-        ("International Sales Manager", nil, nil),
-        ("Internationalization Engineer", "  ", nil),
-    ])
-    func manualSourceInfersInternshipOnlyWhenJobTypeIsUnset(
-        title: String,
-        jobType: String?,
-        expectedJobType: String?
-    ) async throws {
+    @Test(arguments: ["iOS Intern", "Platform Interns", "市场实习生", "INTERN, Platform"])
+    func manualSourceDoesNotInferInternshipFromTheTitle(title: String) async throws {
         let input = ManualJobInput(
             title: title,
             companyName: "Acme",
-            descriptionPlainText: "虚构 JD",
-            jobType: jobType
+            descriptionPlainText: "虚构 JD"
         )
 
         let drafts = try await ManualJobSource(input: input).loadJobs()
 
-        #expect(drafts.first?.jobType == expectedJobType)
+        #expect(drafts.first?.jobType == nil)
     }
 }

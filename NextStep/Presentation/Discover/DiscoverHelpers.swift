@@ -65,7 +65,7 @@ enum DiscoverJobGrouping {
     /// Only the job-type rule can be evaluated without the lexicon; location mismatches require a
     /// `MatchResult` (or the provider's gate-independent eligibility map).
     static func storedJobTypeEligibility(for job: JobPosting) -> Eligibility {
-        let normalizedType = MatchingTextNormalizer.normalize(job.jobType ?? "")
+        let normalizedType = MatchingTextNormalizer.normalize(job.jobTypeRaw ?? "")
             .replacingOccurrences(of: "-", with: "_")
             .replacingOccurrences(of: " ", with: "_")
 
@@ -130,6 +130,6 @@ enum DiscoverJobGrouping {
     }
 
     private static func isInternship(_ job: JobPosting) -> Bool {
-        job.jobType?.lowercased() == "internship"
+        job.jobTypeRaw?.lowercased() == "internship"
     }
 }

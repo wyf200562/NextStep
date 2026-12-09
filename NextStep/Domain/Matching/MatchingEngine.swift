@@ -101,7 +101,7 @@ nonisolated struct MatchingEngine: Sendable {
             jobLocation: job.location,
             lexicon: lexicon.locationLexicon
         )
-        let jobTypeEvaluation = evaluateJobType(jobType: job.jobType, title: title)
+        let jobTypeEvaluation = evaluateJobType(jobType: job.jobTypeRaw, title: title)
 
         let components = MatchComponents(
             skills: skillScore,
@@ -160,7 +160,7 @@ nonisolated struct MatchingEngine: Sendable {
             lexicon: lexicon.locationLexicon
         )
         let jobType = evaluateJobType(
-            jobType: job.jobType,
+            jobType: job.jobTypeRaw,
             title: MatchingTextNormalizer.normalize(job.title)
         )
         return eligibility(jobType: jobType, location: location)
@@ -403,24 +403,13 @@ nonisolated struct MatchingEngine: Sendable {
     }
 
     private func evaluateJobType(jobType: String?, title: String) -> JobTypeEvaluation {
-        let normalizedType = MatchingTextNormalizer.normalize(jobType ?? "")
-        let key = normalizedType
-            .replacingOccurrences(of: "-", with: "_")
-            .replacingOccurrences(of: " ", with: "_")
-
-        switch key {
-        case "internship", "intern", "实习":
-            return JobTypeEvaluation(component: 10, outcome: .internship)
-        case "full_time", "fulltime", "permanent", "全职":
-            return JobTypeEvaluation(component: 0, outcome: .nonInternship(label: "全职"))
-        case "contract", "contractor", "合同":
-            return JobTypeEvaluation(component: 0, outcome: .nonInternship(label: "合同"))
-        case "freelance", "freelancer", "自由职业":
-            return JobTypeEvaluation(component: 0, outcome: .nonInternship(label: "自由职业"))
-        case "part_time", "parttime", "兼职":
-            return JobTypeEvaluation(component: 0, outcome: .nonInternship(label: "兼职"))
-        default:
-            break
+        if let jobType = JobType.parsing(jobType) {
+            return JobTypeEvaluation(
+                component: jobType == .internship ? 10 : 0,
+                outcome: jobType == .internship
+                    ? .internship
+                    : .nonInternship(label: jobType.displayName)
+            )
         }
 
         if titleIndicatesInternship(title) {

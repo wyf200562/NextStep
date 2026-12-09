@@ -53,7 +53,7 @@ struct DiscoverViewModelTests {
             intakeMethod: intakeMethod,
             descriptionPlainText: "JD",
             createdAt: fixedNow,
-            jobType: jobType
+            jobTypeRaw: jobType
         )
     }
 

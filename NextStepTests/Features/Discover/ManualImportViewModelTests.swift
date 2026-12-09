@@ -47,7 +47,7 @@ struct ManualImportViewModelTests {
         viewModel.title = "iOS 开发实习生"
         viewModel.companyName = "星舟科技"
         viewModel.descriptionPlainText = "参与 iOS 开发"
-        viewModel.jobURLText = "example.com/jobs/1"
+        viewModel.jobURLText = "not-a-url"
 
         let savedID = await viewModel.save()
 
@@ -74,7 +74,7 @@ struct ManualImportViewModelTests {
         viewModel.descriptionPlainText = "\n 参与 iOS 开发 \n"
         viewModel.location = "  远程 "
         viewModel.jobURLText = " https://example.com/jobs/1 "
-        viewModel.jobType = .unknown
+        viewModel.jobType = nil
         viewModel.tagsText = " Swift, SwiftUI，Swift "
 
         let savedID = await viewModel.save()
@@ -157,6 +157,8 @@ struct ManualImportViewModelTests {
 
         viewModel.jobType = .internship
         #expect(viewModel.hasContent)
+        viewModel.jobType = nil
+        #expect(viewModel.hasContent == false)
     }
 
     @Test func saveFailureMapsTypedSourceErrorsToChineseCopy() async {
@@ -173,15 +175,18 @@ struct ManualImportViewModelTests {
         #expect(viewModel.saveErrorMessage == "网络不可用，请检查连接")
     }
 
-    @Test(arguments: [
-        (JobTypeOption.internship, "internship"),
-        (JobTypeOption.fullTime, "full_time"),
-        (JobTypeOption.contract, "contract"),
-        (JobTypeOption.freelance, "freelance"),
-        (JobTypeOption.partTime, "part_time"),
-        (JobTypeOption.unknown, nil as String?),
-    ])
-    func jobTypeOptionsMapToCanonicalStoredValues(option: JobTypeOption, expected: String?) {
-        #expect(option.jobTypeValue == expected)
+    @Test(arguments: JobType.allCases)
+    func savePassesTheSelectedJobTypeThroughAsATypedValue(jobType: JobType) async throws {
+        let repository = FakeJobRepository()
+        let viewModel = ManualImportViewModel(jobRepository: repository)
+        viewModel.title = "iOS 开发实习生"
+        viewModel.companyName = "星舟科技"
+        viewModel.descriptionPlainText = "参与 iOS 开发"
+        viewModel.jobType = jobType
+
+        _ = await viewModel.save()
+
+        let input = try #require(repository.importedInputs.first)
+        #expect(input.jobType == jobType)
     }
 }

@@ -228,7 +228,7 @@ struct EligibleJobCard: View {
         if let location = job.location, !location.isEmpty {
             parts.append(location)
         }
-        if let type = JobTypeOption.displayName(forJobType: job.jobType) {
+        if let type = job.jobTypeDisplayName {
             parts.append(type)
         }
         return parts.joined(separator: " · ")

@@ -617,7 +617,7 @@ struct MatchingEngineTests {
             descriptionPlainText: "<p>要求熟悉 SwiftUI、UIKit 与 Combine，了解 Core Data；有 Objective-C 经验优先。</p>",
             createdAt: Date(timeIntervalSince1970: 0),
             location: "Remote",
-            jobType: "internship",
+            jobTypeRaw: "internship",
             tags: ["Swift", "iOS"]
         )
 
@@ -711,7 +711,7 @@ struct MatchingEngineTests {
                 descriptionPlainText: description,
                 createdAt: Date(timeIntervalSince1970: 0),
                 location: location,
-                jobType: jobType,
+                jobTypeRaw: jobType,
                 tags: tags
             )
         }

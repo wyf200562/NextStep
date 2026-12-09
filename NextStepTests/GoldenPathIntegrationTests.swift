@@ -104,7 +104,7 @@ struct GoldenPathIntegrationTests {
                 descriptionPlainText: "参与 SwiftUI 应用开发，要求熟悉 Swift、SwiftUI、UIKit 与 Git。",
                 jobURL: URL(string: "https://example.com/jobs/ios-intern"),
                 location: "上海",
-                jobType: "internship",
+                jobType: .internship,
                 tags: ["Swift", "SwiftUI"]
             ))
             jobID = job.id

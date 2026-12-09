@@ -204,8 +204,8 @@ struct PresentationLayoutTests {
     /// `Common/` is for what more than one screen reads. A file there that a single screen touches is
     /// a piece that never left home — `Shared/` was this failure wearing a folder name.
     ///
-    /// The count is screens, not folders: `JobTypeOption` is read by the three screens of Discover
-    /// and by nothing else, and it is still a common piece — a folder count would send it home.
+    /// The count is screens, not folders: `DateFormatting` is read by Discover, Applications and
+    /// Overview, so a folder count would send it home even though several screens use it.
     @Test func commonHoldsOnlyWhatMoreThanOneScreenUses() {
         for file in commonFiles {
             let types = declaredTypes(in: file)

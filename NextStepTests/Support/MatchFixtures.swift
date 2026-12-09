@@ -24,7 +24,7 @@ enum MatchFixtures {
             descriptionPlainText: descriptionPlainText,
             createdAt: createdAt,
             location: location,
-            jobType: jobType,
+            jobTypeRaw: jobType,
             tags: tags,
             publishedAt: publishedAt
         )

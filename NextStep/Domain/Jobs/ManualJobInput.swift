@@ -7,7 +7,7 @@ nonisolated struct ManualJobInput: Sendable, Equatable {
     var descriptionPlainText: String
     var jobURL: URL?
     var location: String?
-    var jobType: String?
+    var jobType: JobType?
     var tags: [String]
 
     init(
@@ -16,7 +16,7 @@ nonisolated struct ManualJobInput: Sendable, Equatable {
         descriptionPlainText: String,
         jobURL: URL? = nil,
         location: String? = nil,
-        jobType: String? = nil,
+        jobType: JobType? = nil,
         tags: [String] = []
     ) {
         self.title = title

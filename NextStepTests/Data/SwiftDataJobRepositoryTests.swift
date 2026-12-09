@@ -129,7 +129,7 @@ struct SwiftDataJobRepositoryTests {
             externalJobID: String(id),
             jobURL: URL(string: "https://remotive.com/jobs/\(id)"),
             location: "Worldwide",
-            jobType: "internship",
+            jobType: .internship,
             tags: ["Swift"],
             publishedAt: Date(timeIntervalSince1970: 1_600_000_000 + Double(id))
         )
@@ -149,7 +149,7 @@ struct SwiftDataJobRepositoryTests {
             descriptionPlainText: "参与 iOS App 开发。",
             jobURL: jobURL,
             location: "远程 · 中国",
-            jobType: "internship",
+            jobType: .internship,
             tags: ["Swift", "SwiftUI"]
         )
         let testLedger = TestLedger(now: fixedNow)
@@ -172,7 +172,8 @@ struct SwiftDataJobRepositoryTests {
         #expect(posting.descriptionPlainText == draft.descriptionPlainText)
         #expect(posting.jobURL == jobURL)
         #expect(posting.location == "远程 · 中国")
-        #expect(posting.jobType == "internship")
+        #expect(posting.jobType == .internship)
+        #expect(posting.jobTypeRaw == "internship")
         #expect(posting.tags == ["Swift", "SwiftUI"])
         #expect(posting.createdAt == fixedNow)
         #expect(posting.externalJobID == nil)
@@ -232,7 +233,7 @@ struct SwiftDataJobRepositoryTests {
                 descriptionPlainText: "v2",
                 jobURL: URL(string: "https://example.com/jobs/42"),
                 location: "远程",
-                jobType: "internship",
+                jobType: .internship,
                 tags: ["Swift"]
             )
         )
@@ -244,7 +245,7 @@ struct SwiftDataJobRepositoryTests {
         #expect(second.companyName == "Acme 2")
         #expect(second.descriptionPlainText == "v2")
         #expect(second.location == "远程")
-        #expect(second.jobType == "internship")
+        #expect(second.jobType == .internship)
         #expect(second.tags == ["Swift"])
 
         let cached = try firstRepository.cachedJobs()

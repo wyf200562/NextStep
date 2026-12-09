@@ -194,7 +194,7 @@ struct MatchServiceTests {
                 descriptionPlainText: description,
                 createdAt: Date(timeIntervalSince1970: 0),
                 location: location,
-                jobType: jobType,
+                jobTypeRaw: jobType,
                 tags: []
             )
         }

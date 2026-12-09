@@ -2,8 +2,8 @@ import Foundation
 
 /// Turns the raw "paste a JD" form input into one normalized `JobPostingDraft`.
 ///
-/// Manual sources own normalization (trimming, tag cleanup, internship inference); they never
-/// persist. Validation failures surface as `JobSourceError.invalidInput`.
+/// Manual sources own normalization (trimming, tag cleanup); they never persist or infer a type.
+/// Validation failures surface as `JobSourceError.invalidInput`.
 nonisolated struct ManualJobSource: JobSource {
     let intakeMethod: JobIntakeMethod = .manual
 
@@ -35,7 +35,7 @@ nonisolated struct ManualJobSource: JobSource {
             descriptionPlainText: descriptionPlainText,
             jobURL: input.jobURL,
             location: Self.trimmedOptional(input.location),
-            jobType: Self.resolvedJobType(input.jobType, title: title),
+            jobType: input.jobType,
             tags: Self.normalizedTags(input.tags)
         )
         return [draft]
@@ -49,21 +49,6 @@ nonisolated struct ManualJobSource: JobSource {
         guard let value else { return nil }
         let trimmed = trimmed(value)
         return trimmed.isEmpty ? nil : trimmed
-    }
-
-    /// An explicit type wins; otherwise an intern/实习 title is saved as an internship.
-    ///
-    /// Title matching reuses `MatchingTextNormalizer`'s alias boundaries, so "Internal Tools" and
-    /// "International" never infer an internship.
-    private static func resolvedJobType(_ value: String?, title: String) -> String? {
-        if let explicit = trimmedOptional(value) {
-            return explicit.lowercased()
-        }
-        let normalizedTitle = MatchingTextNormalizer.normalize(title)
-        if MatchingTextNormalizer.indicatesInternshipInTitle(normalizedTitle) {
-            return "internship"
-        }
-        return nil
     }
 
     private static func normalizedTags(_ tags: [String]) -> [String] {

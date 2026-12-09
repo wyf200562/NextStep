@@ -102,7 +102,7 @@ nonisolated struct RemotiveJobDTO: Decodable, Sendable {
             externalJobID: String(id),
             jobURL: WebURL.parse(url),
             location: Self.trimmed(candidateRequiredLocation),
-            jobType: Self.trimmed(jobType)?.lowercased(),
+            jobType: JobType.parsing(Self.trimmed(jobType)),
             tags: tags ?? [],
             publishedAt: Self.parseDate(publicationDate),
             salary: Self.trimmed(salary),

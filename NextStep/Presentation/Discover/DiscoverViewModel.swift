@@ -68,7 +68,7 @@ final class DiscoverViewModel {
 
     var visibleJobs: [JobPosting] {
         guard onlyInternships else { return jobs }
-        return jobs.filter { $0.jobType?.lowercased() == "internship" }
+        return jobs.filter { $0.jobTypeRaw?.lowercased() == "internship" }
     }
 
     var groupedJobs: DiscoverJobGroups {
@@ -104,7 +104,7 @@ final class DiscoverViewModel {
 
     var remotiveInternshipCount: Int {
         jobs.filter {
-            $0.intakeMethod == .remotive && $0.jobType?.lowercased() == "internship"
+            $0.intakeMethod == .remotive && $0.jobTypeRaw?.lowercased() == "internship"
         }.count
     }
 

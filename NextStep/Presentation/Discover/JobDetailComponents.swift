@@ -47,7 +47,7 @@ struct JobHeaderCard: View {
                     if let location = job.location, !location.isEmpty {
                         fact(location, systemImage: "mappin.and.ellipse")
                     }
-                    if let jobType = JobTypeOption.displayName(forJobType: job.jobType) {
+                    if let jobType = job.jobTypeDisplayName {
                         fact(jobType, systemImage: "briefcase")
                     }
                     if let publishedAt = job.publishedAt {

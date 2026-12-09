@@ -57,7 +57,7 @@ struct JobDetailViewModelTests {
             createdAt: now,
             jobURL: jobURL,
             location: location,
-            jobType: jobType,
+            jobTypeRaw: jobType,
             tags: ["Swift"]
         )
     }

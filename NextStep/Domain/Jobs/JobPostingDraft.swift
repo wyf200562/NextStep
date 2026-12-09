@@ -13,7 +13,7 @@ nonisolated struct JobPostingDraft: Sendable, Equatable {
     let externalJobID: String?
     let jobURL: URL?
     let location: String?
-    let jobType: String?
+    let jobType: JobType?
     let tags: [String]
     let publishedAt: Date?
     let salary: String?
@@ -28,7 +28,7 @@ nonisolated struct JobPostingDraft: Sendable, Equatable {
         externalJobID: String? = nil,
         jobURL: URL? = nil,
         location: String? = nil,
-        jobType: String? = nil,
+        jobType: JobType? = nil,
         tags: [String] = [],
         publishedAt: Date? = nil,
         salary: String? = nil,
