@@ -102,16 +102,20 @@ _Avoid_: Profile, Resume
 UserProfile 中用于匹配的岗位方向列表，例如「iOS 开发实习」「移动端」；匹配时与 JobPosting 的 title/tags 比对。
 _Avoid_: TargetDirection（代码与文档统一用 TargetRole）
 
+**匹配词典（MatchingLexicon）**:
+技能、方向、地点三份数据驱动词表的总和，也是词典数据的唯一形态——加载、持有、注入都以它为单位。需要词典内容的调用方从它取用；Domain/Matching 与 Data/Matching 之外不持有任何一张子词表。
+_Avoid_: 词典容器（「容器」是实现形状，不是数据本身）, 词库, 子词表名单独外露（SkillLexicon 等只在匹配模块内部传递）
+
 **Skill（技能词条）**:
-技能词典中的一条 canonical 技能，包含 id、名称、中英文别名和分类；用于从岗位文本中识别技能。它是词典数据，不是独立持久化实体。
-_Avoid_: SkillEntity（v1 不建实体）, SkillLabel
+匹配词典中的一条 canonical 技能，包含 id、名称、中英文别名和分类；用于从岗位文本中识别技能、在技能选择器中展示，匹配结果直接携带本词条。它是词典数据，不是独立持久化实体。
+_Avoid_: SkillEntity（v1 不建实体）, SkillLabel, MatchSkill（单一概念单一类型，已否——匹配结果不再另造技能类型）
 
 **MatchResult（匹配结果）**:
 由 UserProfile 与 JobPosting 计算出的派生结果，包含分数、匹配技能、缺失技能、分项解释和 eligibility；不持久化在 Application 上。
 _Avoid_: MatchScore（只是其中一部分）
 
 **MatchingEngine（匹配引擎）**:
-由 UserProfile、JobPosting 和 SkillDictionary 计算 MatchResult 的纯计算模块；不读写存储。
+由 UserProfile、JobPosting 和匹配词典计算 MatchResult 的纯计算模块；不读写存储。
 _Avoid_: MatchCalculator, Matcher
 
 **Eligibility（符合性）**:
