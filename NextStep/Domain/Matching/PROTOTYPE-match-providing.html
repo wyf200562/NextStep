@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<!-- =====================================================================
+  PROTOTYPE — 一次性原型，回答 #45「MatchProviding 的最终对外形状」。
+  双击即开；验证过的决策会收进真正的 Swift 模块，本文件随后移入
+  throwaway 分支留档。页面外壳是临时工；真正值得看的是下面
+  seam-module 脚本里的纯模块——它是 #45 决议形状的可执行语义。
+  ===================================================================== -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>原型 · MatchProviding 收口后的形状</title>
+<style>
+  :root { --accent: #3b6ea5; --bg: #fafaf8; --card: #fff; --line: #e3e1dc;
+          --ink: #2a2a28; --dim: #77756f; --bad: #b05252; --good: #4a7d4e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 0 0 80px; background: var(--bg); color: var(--ink);
+         font: 15px/1.65 -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+  .wrap { max-width: 1020px; margin: 0 auto; padding: 0 20px; }
+  header { border-bottom: 1px solid var(--line); background: var(--card); }
+  header .wrap { padding: 28px 20px; }
+  h1 { font-size: 21px; margin: 0 0 6px; }
+  .sub { color: var(--dim); font-size: 14px; }
+  .question { background: #f0f4f9; border-left: 4px solid var(--accent); padding: 12px 16px;
+              border-radius: 0 8px 8px 0; margin: 16px 0 0; font-size: 15px; }
+  h2 { font-size: 16px; margin: 34px 0 10px; color: var(--accent); }
+  h2 .en { color: var(--dim); font-weight: normal; font-size: 13px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+          padding: 14px 16px; margin: 8px 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 6px 0; }
+  .lbl { color: var(--dim); font-size: 13px; min-width: 88px; }
+  button { font: inherit; font-size: 14px; border: 1px solid var(--accent); color: var(--accent);
+           background: #fff; border-radius: 8px; padding: 4px 12px; cursor: pointer; }
+  button:hover { background: #f0f4f9; }
+  button.on { background: var(--accent); color: #fff; }
+  button.step { background: #f0f4f9; font-weight: 600; padding: 8px 14px; }
+  button.step[disabled] { opacity: .45; cursor: default; }
+  select { font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 6px;
+           padding: 2px 6px; background: #fff; color: var(--ink); }
+  .chip { font-size: 13px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer;
+          padding: 2px 10px; background: #fff; color: var(--dim); user-select: none; }
+  .chip.on { border-color: var(--accent); color: var(--accent); background: #f0f4f9; font-weight: 600; }
+  .note { color: var(--dim); font-size: 13px; }
+  .badge { display: inline-block; border-radius: 999px; padding: 2px 12px; font-size: 13px;
+           font-weight: 600; border: 1px solid; }
+  .b-ready  { color: var(--good); border-color: var(--good); background: #f0f7f0; }
+  .b-gate   { color: #a4762a; border-color: #a4762a; background: #faf4ea; }
+  .b-unavail{ color: var(--bad); border-color: var(--bad); background: #f9f0f0; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th { text-align: left; color: var(--dim); font-weight: 500; border-bottom: 1px solid var(--line);
+       padding: 4px 8px; }
+  td { border-bottom: 1px solid #f0eee9; padding: 5px 8px; vertical-align: top; }
+  .mono { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: var(--dim); }
+  .call { color: var(--accent); }
+  .elig-ok  { color: var(--good); }
+  .elig-no  { color: var(--bad); }
+  .log { list-style: none; padding: 0; margin: 0; }
+  .log li { padding: 6px 10px; border-bottom: 1px solid #f0eee9; font-size: 13.5px; }
+  .log li:first-child { background: #f0f4f9; }
+  .delta { color: #a4762a; font-size: 12.5px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .tab { border: 1px solid var(--line); background: #fff; color: var(--dim); border-radius: 999px; }
+  .tab.on { border-color: var(--accent); color: #fff; background: var(--accent); }
+  .steps li { margin: 6px 0; }
+  .steps li.done { color: var(--dim); text-decoration: line-through; }
+  .steps li.done::before { content: "✓ "; color: var(--good); text-decoration: none; }
+  .screenhead { font-size: 14px; font-weight: 600; margin: 10px 0 2px; }
+  .screenhead .call { font-weight: normal; }
+  .hint { border-left: 3px solid var(--accent); padding: 4px 10px; margin: 4px 0;
+          background: #f7f9fc; font-size: 13.5px; }
+  .ghost { color: var(--dim); font-style: italic; }
+  .group { margin: 4px 0; }
+  .tag { display: inline-block; border-radius: 5px; padding: 0 7px; font-size: 12.5px; margin: 1px 2px; }
+  .tag.m { background: #f0f7f0; color: var(--good); }
+  .tag.x { background: #f9f0f0; color: var(--bad); }
+</style>
+</head>
+<body>
+
+<header><div class="wrap">
+  <h1>原型 · MatchProviding 收口后的形状</h1>
+  <div class="sub">一次性原型（throwaway）· 回答 <span class="mono">#45</span> · 事实底座：#48 泄漏盘点</div>
+  <div class="question">
+    <b>已收敛（#45 决议）：</b>接缝三个方法，全部不抛错——
+    <span class="mono call">evaluate(jobs:)</span> 给「可用性 + 匹配分」，
+    <span class="mono call">eligibility(jobs:)</span> 给「分组判定 + isInternship」（任何可用性下都调得动，词典挂内部降级——旧「第三层」住进这里），
+    <span class="mono call">profileGateStatus(skills:targetRoles:)</span> 给画像门槛（吃草稿）。
+    分组与过滤恒读 eligibility()，分数与卡片恒读 evaluate()；技能名随 MatchSkill 自带，展示层不再查词典。
+  </div>
+</div></header>
+
+<div class="wrap">
+
+  <h2>世界状态 <span class="en">自由把玩——改任何输入，下面三个屏的接缝调用会立刻重算</span></h2>
+  <div class="card">
+    <div class="row"><span class="lbl">词典</span>
+      <button id="lex-ok">已加载</button><button id="lex-fail">加载失败（⇒ 降级）</button>
+      <span class="note">加载失败 = 组合根仍装配一个 provider，只是它自己报「不可用」</span>
+    </div>
+    <div class="row"><span class="lbl">画像读取</span>
+      <button id="read-ok">正常</button><button id="read-fail">模拟读取失败</button>
+      <span class="note">决议里三个方法都不抛错——失败以「不可用」报告，表现层没有 try/catch</span>
+    </div>
+    <div class="row"><span class="lbl">已保存画像</span>
+      <span id="saved-skills" class="row" style="margin:0"></span>
+    </div>
+    <div class="row"><span class="lbl"></span>
+      <button id="saved-role">目标方向：<b>有</b></button>
+      <span class="note">地点偏好固定为「上海」</span>
+    </div>
+    <div class="row"><span class="lbl">岗位表</span>
+      <span class="note">每个岗位：改类型 / 标题 / 地点，看判定跟着变</span>
+    </div>
+    <table id="jobs"></table>
+  </div>
+
+  <h2>三个屏的接缝调用 <span class="en">发现屏恒调 evaluate + eligibility；申请详情与岗位详情同形，不另画</span></h2>
+
+  <div class="card">
+    <div class="screenhead">发现屏 · <span class="mono call">evaluate(全部) + eligibility(全部)</span></div>
+    <div id="discover"></div>
+  </div>
+
+  <div class="card">
+    <div class="screenhead">岗位详情屏 · <span class="mono call">evaluate([选中岗位])</span>
+      <span style="font-weight:400">　正在看：</span><select id="detail-pick"></select>
+    </div>
+    <div id="detail"></div>
+  </div>
+
+  <div class="card">
+    <div class="screenhead">我的（画像编辑）屏 · <span class="mono call">profileGateStatus(skills: 草稿技能, targetRoles: 草稿方向)</span>
+      <span class="note">　门槛查询吃的是「草稿」，不是已保存画像</span>
+    </div>
+    <div class="row"><span class="lbl">草稿技能</span><span id="draft-skills" class="row" style="margin:0"></span></div>
+    <div class="row"><span class="lbl"></span><button id="draft-role">草稿目标方向：<b>有</b></button></div>
+    <div id="profile"></div>
+  </div>
+
+  <h2>接缝的返回 <span class="en">eligibility() 恒给判定 + isInternship；evaluate() 给可用性 + 匹配分——调用方只读，不组装</span></h2>
+  <div class="card" id="report"></div>
+
+  <h2>引导场景 <span class="en">每次打开一个场景都会把世界重置到该场景的起点，然后按步骤点</span></h2>
+  <div class="tabs" id="tabs"></div>
+  <div class="card">
+    <div id="scenario-desc"></div>
+    <ol class="steps" id="scenario-steps" style="padding-left: 20px;"></ol>
+  </div>
+
+  <h2>动作日志 <span class="en">每次点击后接缝回了什么、什么变了</span></h2>
+  <div class="card"><ul class="log" id="log"></ul></div>
+
+</div>
+
+<!-- =====================================================================
+  纯模块——#45 决议形状的可执行语义。没有 DOM，没有 document；页面向它调用，
+  没有任何反向流。验证通过后，这段的「形状」原样搬进 Swift。
+  ===================================================================== -->
+<script id="seam-module">
+const Seam = (() => {
+  // —— 匹配模块内部（实现，接缝外不可见）——
+  const minimumResolvableSkills = 3;
+  const dict = [
+    { id: "swift",   name: "Swift",     aliases: ["swift"] },
+    { id: "swiftui", name: "SwiftUI",   aliases: ["swiftui", "swift ui"] },
+    { id: "ios",     name: "iOS 开发",  aliases: ["ios"] },
+    { id: "python",  name: "Python",    aliases: ["python", "py"] },
+    { id: "sql",     name: "SQL",       aliases: ["sql"] },
+  ];
+  const unresolvableName = "神秘技能（不在词典）";
+  const internshipTypes = new Set(["internship", "intern", "实习"]);
+  const nonInternshipLabels = { full_time: "全职", fulltime: "全职", permanent: "全职",
+    contract: "合同", contractor: "合同", freelance: "自由职业", freelancer: "自由职业",
+    part_time: "兼职", parttime: "兼职" };
+  const titleAliases = ["intern", "interns", "internship", "internships", "实习"];
+
+  const norm = s => (s || "").toLowerCase().trim().replace(/[-\s]+/g, "_");
+  const typeKey = s => norm(s);
+  const resolvable = names => names.filter(n => dict.some(d => d.name === n)).length;
+
+  function evaluateJobType(job) {
+    const key = typeKey(job.jobType);
+    if (internshipTypes.has(key)) return { verdict: "internship" };
+    if (nonInternshipLabels[key]) return { verdict: "nonInternship", label: nonInternshipLabels[key] };
+    const t = (job.title || "").toLowerCase();
+    if (titleAliases.some(a => t.includes(a))) return { verdict: "internship" };
+    return { verdict: "unknown" };
+  }
+
+  function evaluateLocation(job) {
+    const loc = (job.location || "").toLowerCase().trim();
+    if (!loc) return { outcome: "unknown", component: 5 };
+    if (loc.includes("remote")) return { outcome: "remote", component: 10 };
+    if (loc.includes("上海")) return { outcome: "matched", component: 10 };
+    if (loc.includes("深圳")) return { outcome: "mismatch", component: 0 };
+    return { outcome: "unknown", component: 5 };
+  }
+
+  function scanSkills(job) {
+    const text = [job.title, (job.tags || []).join(" "), job.desc || ""].join(" ").toLowerCase();
+    const hit = dict.filter(d => [d.name, ...d.aliases].some(a => text.includes(a.toLowerCase())));
+    return hit; // required = 命中词典的技能
+  }
+
+  // —— #45 决议的接缝：三个方法，全部不抛错 ——
+  function createMatchProvider({ lexiconLoaded, profileStore }) {
+    // profileStore() -> { skills: [String], targetRoles: [String], preferredLocations: [String] }
+    // 读取失败时抛出——模块内部吞掉并记日志，对外只报「不可用」。
+
+    function profileGateStatus(skills, targetRoles) {
+      if (!lexiconLoaded()) return null;
+      const remaining = Math.max(0, minimumResolvableSkills - resolvable(skills));
+      const hasTargetRole = (targetRoles || []).some(r => (r || "").trim() !== "");
+      return { remainingResolvableSkills: remaining, hasTargetRole };
+    }
+
+    function jobTypeOnlyVerdict(job) { // 词典靠不住时的兜底判定（旧「第三层」的家）
+      const jt = evaluateJobType(job);
+      const eligibility = jt.verdict === "nonInternship"
+        ? { eligible: false, reason: "非实习（" + jt.label + "）" } : { eligible: true };
+      return { eligibility, isInternship: jt.verdict === "internship" };
+    }
+
+    // 门槛无关的分组判定；任何可用性下都调得动，词典挂内部降级。
+    function eligibility(forJobs) {
+      if (!lexiconLoaded()) return mapVerdicts(forJobs, jobTypeOnlyVerdict);
+      let profile;
+      try { profile = profileStore(); }
+      catch (e) { return mapVerdicts(forJobs, jobTypeOnlyVerdict); }
+      const typeAndLocation = job => {
+        const jt = evaluateJobType(job), loc = evaluateLocation(job);
+        const eligibility = jt.verdict === "nonInternship" ? { eligible: false, reason: "非实习（" + jt.label + "）" }
+          : loc.outcome === "mismatch" ? { eligible: false, reason: "地点不符（深圳）" }
+          : { eligible: true };
+        return { eligibility, isInternship: jt.verdict === "internship" };
+      };
+      return mapVerdicts(forJobs, typeAndLocation);
+    }
+
+    // 匹配分 + 可用性；门槛未满足 / 不可用 ⇒ 空 results，状态写在 availability 里。
+    function evaluate(forJobs) {
+      if (!lexiconLoaded()) return { availability: "unavailable", results: {} };
+      let profile;
+      try { profile = profileStore(); }
+      catch (e) { return { availability: "unavailable", results: {} }; }
+      const g = profileGateStatus(profile.skills, profile.targetRoles);
+      if (g.remainingResolvableSkills > 0 || !g.hasTargetRole) {
+        return { availability: "profileIncomplete", results: {} };
+      }
+
+      const known = new Set(profile.skills.filter(n => dict.some(d => d.name === n)));
+      const out = {};
+      for (const job of forJobs) {
+        const jt = evaluateJobType(job), loc = evaluateLocation(job), required = scanSkills(job);
+        const matched = required.filter(d => known.has(d.name));
+        const missing = required.filter(d => !known.has(d.name));
+        const eligibility = jt.verdict === "nonInternship" ? { eligible: false, reason: "非实习（" + jt.label + "）" }
+          : loc.outcome === "mismatch" ? { eligible: false, reason: "地点不符（深圳）" }
+          : { eligible: true };
+        const ineligible = !eligibility.eligible;
+        const skillScore = required.length ? Math.round(60 * matched.length / required.length) : 0;
+        const directionScore = (job.title || "").includes("实习") || (job.title || "").includes("Intern") ? 20 : 10;
+        const total = skillScore + directionScore + loc.component + (jt.verdict === "internship" ? 10 : jt.verdict === "unknown" ? 5 : 0);
+        out[job.id] = {
+          eligibility, // ineligible 卡直接从结果读判定
+          score: ineligible ? null : total,
+          band: ineligible ? null : total >= 75 ? "强匹配" : total >= 50 ? "可尝试" : "低匹配",
+          // MatchSkill：名字与别名随结果给出，展示层不再查词典
+          matched: matched.map(d => ({ id: d.id, name: d.name, aliases: [d.name, ...d.aliases] })),
+          missing: missing.map(d => ({ id: d.id, name: d.name, aliases: [d.name, ...d.aliases] })),
+          reason: ineligible
+            ? "岗位不符合：" + eligibility.reason + "。匹配 " + matched.length + "/" + required.length + " 项技能"
+            : "匹配 " + matched.length + "/" + required.length + " 项技能；" +
+              (missing.length ? "缺少 " + missing.map(d => d.name).join("、") + "；" : "") +
+              (loc.outcome === "remote" ? "远程全球" : loc.outcome === "matched" ? "地点匹配" : "地点未知") +
+              "，" + (jt.verdict === "internship" ? "实习岗位" : "岗位类型未知"),
+        };
+      }
+      return { availability: "ready", results: out };
+    }
+
+    function mapVerdicts(jobs, f) {
+      const out = {};
+      for (const j of jobs) out[j.id] = f(j);
+      return out;
+    }
+
+    return { evaluate, eligibility, profileGateStatus }; // ← 对外就这三个方法
+  }
+
+  return { createMatchProvider, dict, unresolvableName, minimumResolvableSkills };
+})();
+</script>
+
+<!-- ===================== 页面外壳（临时工，不值钱） ===================== -->
+<script>
+// —— 世界状态（接缝的依赖注入，模拟 MatchService 的装配）——
+const world = {
+  lexiconLoaded: true,
+  profileReadFails: false,
+  saved: { skills: ["Swift", "SwiftUI", "iOS 开发", "Python"], targetRoles: ["iOS 开发实习"], preferredLocations: ["上海"] },
+  draft: { skills: ["Swift", "SwiftUI", "iOS 开发", "Python"], targetRoles: ["iOS 开发实习"] },
+  onlyInternships: false,
+  selected: "j5",
+  jobs: [
+    { id: "j1", name: "iOS 工程师",   jobType: "full_time",  title: "Senior iOS Engineer",     location: "上海",
+      tags: ["iOS", "Swift"], desc: "负责核心应用开发，要求扎实的 Swift 与 SwiftUI 功底。" },
+    { id: "j2", name: "SwiftUI 实习生", jobType: "internship", title: "SwiftUI 实习生",        location: "Remote",
+      tags: ["SwiftUI"], desc: "参与跨平台应用开发，用 SwiftUI 搭建界面。" },
+    { id: "j3", name: "后端开发 Intern", jobType: "",          title: "Backend Developer Intern", location: "",
+      tags: ["Python"], desc: "维护内部服务，写 Python 和一点 SQL。" },
+    { id: "j4", name: "数据分析师",   jobType: "contract",   title: "Data Analyst",           location: "深圳",
+      tags: ["SQL", "Python"], desc: "搭建报表体系，SQL 与 Python 为主。" },
+    { id: "j5", name: "算法实习生",   jobType: "internship", title: "算法实习生",             location: "上海",
+      tags: ["Python"], desc: "跟组做推荐算法实验，需要 Python。" },
+  ],
+};
+
+const provider = Seam.createMatchProvider({
+  lexiconLoaded: () => world.lexiconLoaded,
+  profileStore: () => { if (world.profileReadFails) throw new Error("profile read failed"); return world.saved; },
+});
+
+// —— 渲染 ——
+const $ = id => document.getElementById(id);
+let lastAvailability = null, lastGateHint = null;
+
+function availabilityText(a) {
+  return a === "ready" ? "就绪 · 完整匹配可用"
+    : a === "profileIncomplete" ? "画像门槛未满足 · 只做分组判定"
+    : "匹配不可用";
+}
+function badge(a) {
+  const cls = a === "ready" ? "b-ready" : a === "profileIncomplete" ? "b-gate" : "b-unavail";
+  return '<span class="badge ' + cls + '">' + availabilityText(a) + '</span>';
+}
+function fallbackMessage(a) {
+  return a === "ready" ? "" : a === "profileIncomplete" ? "完善画像后查看匹配" : "匹配暂不可用";
+}
+function eligCell(e) {
+  return e.eligible ? '<span class="elig-ok">符合</span>'
+                    : '<span class="elig-no">不符合（' + e.reason + '）</span>';
+}
+function matchCell(m) {
+  if (!m) return '<span class="ghost">—（这轮没有分）</span>';
+  return m.score === null ? '<span class="ghost">不给分（不符合）</span>'
+    : '<b>' + m.score + '</b> <span class="note">' + m.band + '</span>';
+}
+
+function renderDiscover(evaluation, verdicts) {
+  const banner = fallbackMessage(evaluation.availability);
+  const rows = world.jobs.map(j => ({ j, v: verdicts[j.id], m: evaluation.results[j.id] }));
+  let vis = world.onlyInternships ? rows.filter(r => r.v && r.v.isInternship) : rows;
+  const elig = vis.filter(r => r.v && r.v.eligibility.eligible);
+  const inelig = vis.filter(r => r.v && !r.v.eligibility.eligible);
+  const sortReady = (a, b) => ((b.m && b.m.score) || -1) - ((a.m && a.m.score) || -1) || a.j.id.localeCompare(b.j.id);
+  const sortPlain = (a, b) => a.j.id.localeCompare(b.j.id);
+  if (evaluation.availability === "ready") { elig.sort(sortReady); inelig.sort(sortPlain); }
+  else { elig.sort(sortPlain); inelig.sort(sortPlain); }
+  const name = r => r.j.name + (r.m && r.m.score !== null ? ' <span class="note">' + r.m.score + '</span>' : '');
+  $('discover').innerHTML =
+    (banner ? '<div class="hint">横幅：' + banner + '</div>' : '<div class="note">（无横幅）</div>') +
+    '<div class="row" style="margin-top:8px"><button id="filter-intern" class="' + (world.onlyInternships ? "on" : "") + '">' +
+    '只看实习：' + (world.onlyInternships ? "开" : "关") + '</button>' +
+    '<span class="note">过滤后 ' + vis.length + ' 个 · 其中标题推断为实习的也计入（模块的 isInternship）</span></div>' +
+    '<div class="group"><b>符合组（' + elig.length + '）</b>：' + (elig.map(name).join("、") || '<span class="ghost">空</span>') + '</div>' +
+    '<div class="group"><b>不符合组（' + inelig.length + '）</b>：' + (inelig.map(name).join("、") || '<span class="ghost">空</span>') + '</div>' +
+    '<div class="note" style="margin-top:6px">分组与过滤恒读 eligibility()（内部已降级），分数与排序恒读 evaluate()——没有「结果 → 兜底表 → 存储类型」的组装链。</div>';
+  $('filter-intern').onclick = () => act("切换「只看实习」", w => { w.onlyInternships = !w.onlyInternships; });
+}
+
+function renderDetail(evaluation) {
+  const j = world.jobs.find(x => x.id === world.selected);
+  const m = evaluation.results[j.id];
+  const banner = fallbackMessage(evaluation.availability);
+  let card;
+  if (m) {
+    const tags = list => list.map(s => '<span class="tag ' + (list === m.matched ? "m" : "x") + '">' + s.name + '</span>').join("");
+    card = m.score === null
+      ? '<div class="hint">不符合卡：' + m.reason +
+        '<br><span class="note">判定随 MatchResult 自带（' + (m.eligibility.eligible ? "符合" : "不符合——" + m.eligibility.reason) + '），详情屏没有第二份判定</span></div>'
+      : '<div class="hint"><b>' + m.score + ' · ' + m.band + '</b>　' + m.reason + '<br>' +
+        '已匹配 ' + tags(m.matched) + '　缺失 ' + tags(m.missing) +
+        '<br><span class="note">标签名字随 MatchSkill 自带，卡片没查词典</span></div>';
+  } else {
+    card = '<div class="hint">' + (banner || "（降级文案空）") +
+      ' <span class="note">—— 没有结果，屏上只显示可用性文案</span></div>';
+  }
+  $('detail').innerHTML =
+    '<div class="row">' + badge(evaluation.availability) +
+    '<span class="note">单岗位就是 evaluate([一个岗位])，形状与批量完全相同</span></div>' + card;
+}
+
+function renderProfile(g) {
+  let hints = [];
+  let gateCell;
+  if (g === null) {
+    gateCell = '<span class="mono">profileGateStatus → nil（词典不可用，模块无法解析技能）</span>';
+    hints.push('<span class="ghost">（门槛提示不显示——行为变化②：旧版此时仍显示方向提示）</span>');
+    hints.push('<span class="ghost">技能选择器显示自己的降级文案「技能词典暂不可用」</span>');
+  } else {
+    gateCell = '<span class="mono">profileGateStatus → 还差 ' + g.remainingResolvableSkills + ' 个可解析技能 · ' +
+      (g.hasTargetRole ? "方向已填" : "方向未填") + '</span>';
+    if (g.remainingResolvableSkills > 0) hints.push('「再选 ' + g.remainingResolvableSkills + ' 个技能后才会计算匹配」');
+    if (!g.hasTargetRole) hints.push('「填写目标方向后才会计算匹配」');
+    if (!hints.length) hints.push('<span class="ghost">（无提示：门槛已满足）</span>');
+  }
+  $('profile').innerHTML =
+    '<div class="row">' + gateCell + '</div>' +
+    hints.map(h => '<div class="hint">' + h + '</div>').join("") +
+    '<div class="note" style="margin-top:4px">提示文案由草稿字段算出；已保存画像不参与。' +
+    '（对比：已保存 ' + Seam.minimumResolvableSkills + ' 门槛由模块持有，表现层不再 import MatchingEngine）</div>';
+}
+
+function renderReport(evaluation, verdicts) {
+  const degradedNote = evaluation.availability === "unavailable"
+    ? "不可用 ⇒ 判定只剩岗位类型（地点不误判）"
+    : evaluation.availability === "profileIncomplete" ? "门槛未满 ⇒ 判定用类型 + 地点，分不给" : "";
+  let html = '<div class="row">' + badge(evaluation.availability) +
+    (degradedNote ? '<span class="note">' + degradedNote + '</span>' : '') + '</div><table>';
+  html += "<tr><th>岗位</th><th>eligibility() → 判定</th><th>实习？</th><th>evaluate() → 匹配</th></tr>";
+  for (const j of world.jobs) {
+    const v = verdicts[j.id], m = evaluation.results[j.id];
+    html += "<tr><td>" + j.name + "</td><td>" + eligCell(v.eligibility) + "</td><td>" +
+      (v.isInternship ? "实习 ✓" : "非/未知") + "</td><td>" + matchCell(m) + "</td></tr>";
+  }
+  $('report').innerHTML = html + "</table>";
+}
+
+// —— 世界输入控件（一次性搭好）——
+function buildControls() {
+  const skillNames = [...Seam.dict.map(d => d.name), Seam.unresolvableName];
+  const chipRow = (get, set) => {
+    const div = document.createElement("span"); div.className = "row"; div.style.margin = "0";
+    for (const n of skillNames) {
+      const c = document.createElement("span");
+      c.className = "chip"; c.textContent = n;
+      c.onclick = () => act("勾选技能「" + n + "」（" + (get() === "saved" ? "已保存" : "草稿") + "）",
+        w => { const list = get() === "saved" ? w.saved.skills : w.draft.skills;
+               const i = list.indexOf(n); i >= 0 ? list.splice(i, 1) : list.push(n); });
+      div.appendChild(c);
+    }
+    div.dataset.for = "";
+    div._refresh = () => { [...div.children].forEach((c, i) =>
+      c.classList.toggle("on", get() === "saved" ? world.saved.skills.includes(skillNames[i]) : world.draft.skills.includes(skillNames[i]))); };
+    return div;
+  };
+  const saved = chipRow(() => "saved");
+  world._savedChips = saved; $("saved-skills").replaceWith(saved); saved.id = "saved-skills";
+  const draft = chipRow(() => "draft");
+  world._draftChips = draft; $("draft-skills").replaceWith(draft); draft.id = "draft-skills";
+
+  const typeOpts = ["", "internship", "intern", "full_time", "contract"];
+  const titleOpts = {
+    j1: ["Senior iOS Engineer", "iOS Engineer Intern"],
+    j2: ["SwiftUI 实习生", "SwiftUI Engineer"],
+    j3: ["Backend Developer Intern", "Backend Developer"],
+    j4: ["Data Analyst", "Data Analyst Intern"],
+    j5: ["算法实习生", "算法工程师"],
+  };
+  const locOpts = ["", "上海", "Remote", "深圳"];
+  let html = "<tr><th>岗位</th><th>类型</th><th>标题</th><th>地点</th></tr>";
+  for (const j of world.jobs) {
+    html += "<tr><td>" + j.name + "</td>" +
+      "<td><select data-job='" + j.id + "' data-k='jobType'>" +
+        typeOpts.map(o => "<option" + (j.jobType === o ? " selected" : "") + " value='" + o + "'>" + (o || "（未填）") + "</option>").join("") + "</select></td>" +
+      "<td><select data-job='" + j.id + "' data-k='title'>" +
+        titleOpts[j.id].map(o => "<option" + (j.title === o ? " selected" : "") + ">" + o + "</option>").join("") + "</select></td>" +
+      "<td><select data-job='" + j.id + "' data-k='location'>" +
+        locOpts.map(o => "<option" + (j.location === o ? " selected" : "") + " value='" + o + "'>" + (o || "（未填）") + "</option>").join("") + "</select></td></tr>";
+  }
+  $("jobs").innerHTML = html;
+  $("jobs").querySelectorAll("select").forEach(s => {
+    s.onchange = () => {
+      const j = world.jobs.find(x => x.id === s.dataset.job);
+      act("改「" + j.name + "」的" + ({ jobType: "类型", title: "标题", location: "地点" })[s.dataset.k] + " → " + (s.value || s.options[s.selectedIndex].text),
+          w => { j[s.dataset.k] = s.value; });
+    };
+  });
+
+  $("detail-pick").innerHTML = world.jobs.map(j =>
+    "<option" + (j.id === world.selected ? " selected" : "") + " value='" + j.id + "'>" + j.name + "</option>").join("");
+  $("detail-pick").onchange = () => act("详情屏换看「" + world.jobs.find(x => x.id === $("detail-pick").value).name + "」",
+    w => { w.selected = $("detail-pick").value; });
+}
+
+// —— 每次动作：改世界 → 三个屏各自调接缝 → 重算 → 记日志 ——
+function act(label, mutate) {
+  const before = lastAvailability, beforeGate = lastGateHint;
+  mutate(world);
+
+  const discoverEval = provider.evaluate(world.jobs);           // 发现屏：可用性 + 分数
+  const discoverVerdicts = provider.eligibility(world.jobs);    // 发现屏：分组 + 只看实习（恒调）
+  const detailEval = provider.evaluate([world.jobs.find(j => j.id === world.selected)]); // 详情屏：同形
+  const g = provider.profileGateStatus(world.draft.skills, world.draft.targetRoles);     // 我的：门槛（草稿）
+
+  world._savedChips._refresh(); world._draftChips._refresh();
+  $("jobs").querySelectorAll("select").forEach(s => {
+    const j = world.jobs.find(x => x.id === s.dataset.job);
+    s.value = j[s.dataset.k];
+  });
+  $("detail-pick").value = world.selected;
+  $("lex-ok").classList.toggle("on", world.lexiconLoaded);
+  $("lex-fail").classList.toggle("on", !world.lexiconLoaded);
+  $("read-ok").classList.toggle("on", !world.profileReadFails);
+  $("read-fail").classList.toggle("on", world.profileReadFails);
+  $("saved-role").innerHTML = "目标方向：<b>" + (world.saved.targetRoles.length ? "有" : "无") + "</b>";
+  $("draft-role").innerHTML = "草稿目标方向：<b>" + (world.draft.targetRoles.length ? "有" : "无") + "</b>";
+
+  renderDiscover(discoverEval, discoverVerdicts); renderDetail(detailEval); renderProfile(g);
+  renderReport(discoverEval, discoverVerdicts);
+
+  const gateHint = g === null ? "nil" : "还差" + g.remainingResolvableSkills + "/" + (g.hasTargetRole ? "方向已填" : "方向未填");
+  let deltas = [];
+  if (before !== null && before !== discoverEval.availability)
+    deltas.push("可用性 " + before + " → " + discoverEval.availability);
+  if (beforeGate !== null && beforeGate !== gateHint)
+    deltas.push("门槛 " + beforeGate + " → " + gateHint);
+  $("log").insertAdjacentHTML("afterbegin",
+    "<li><b>" + label + "</b><br><span class='mono'>evaluate → " + discoverEval.availability +
+    " · profileGateStatus → " + gateHint + "</span>" +
+    (deltas.length ? "<br><span class='delta'>Δ " + deltas.join("；") + "</span>" : "") + "</li>");
+  while ($("log").children.length > 9) $("log").lastChild.remove();
+
+  lastAvailability = discoverEval.availability; lastGateHint = gateHint;
+}
+
+$("lex-ok").onclick = () => act("词典 → 已加载", w => { w.lexiconLoaded = true; });
+$("lex-fail").onclick = () => act("词典 → 加载失败", w => { w.lexiconLoaded = false; });
+$("read-ok").onclick = () => act("画像读取 → 正常", w => { w.profileReadFails = false; });
+$("read-fail").onclick = () => act("画像读取 → 模拟失败", w => { w.profileReadFails = true; });
+$("saved-role").onclick = () => act("已保存画像目标方向 有⇄无", w => {
+  w.saved.targetRoles = w.saved.targetRoles.length ? [] : ["iOS 开发实习"]; });
+$("draft-role").onclick = () => act("草稿目标方向 有⇄无", w => {
+  w.draft.targetRoles = w.draft.targetRoles.length ? [] : ["iOS 开发实习"]; });
+
+// —— 引导场景 ——
+const snapshot = () => JSON.parse(JSON.stringify({
+  lexiconLoaded: world.lexiconLoaded, profileReadFails: world.profileReadFails,
+  saved: world.saved, draft: world.draft, jobs: world.jobs,
+  onlyInternships: world.onlyInternships, selected: world.selected }));
+const baseInit = snapshot(); // 打开页面时的世界
+
+const scenarios = [
+  {
+    name: "① 黄金路径",
+    desc: "词典在、画像齐（4 个可解析技能 + 方向）。看什么：evaluate 给出可用性与逐岗位完整匹配，eligibility 恒给判定与 isInternship；非实习岗位（iOS 工程师、数据分析师）虽然打了分，仍按判定进「不符合组」；符合组按分数排序。",
+    init: w => { Object.assign(w, JSON.parse(JSON.stringify(baseInit))); w.onlyInternships = false; },
+    steps: [
+      { label: "把已保存画像技能去掉一个（3 个）", run: w => { w.saved.skills.splice(3, 1); } },
+      { label: "把「算法实习生」地点改成 Remote", run: w => { w.jobs.find(j => j.id === "j5").location = "Remote"; } },
+    ],
+  },
+  {
+    name: "② 画像门槛没填满",
+    desc: "技能只剩 2 个（门槛 3 个）。看什么：可用性显式变成「画像门槛未满足」——不再是「返回空字典，你来猜」；岗位照常按「类型 + 地点」分组（数据分析师仍因非实习/地点不符进不符合组）；横幅「完善画像后查看匹配」；补回技能立刻回到就绪。",
+    init: w => { Object.assign(w, JSON.parse(JSON.stringify(baseInit))); w.saved.skills = ["Swift", "SwiftUI"]; },
+    steps: [
+      { label: "补回「iOS 开发」技能（3 个，过门槛）", run: w => { w.saved.skills.push("iOS 开发"); } },
+    ],
+  },
+  {
+    name: "③ 词典加载失败",
+    desc: "老「第三层兜底」的归宿。看什么：provider 仍然存在（组合根不装 nil 了），evaluate 自己报「不可用」；判定只剩岗位类型——「后端开发 Intern」靠标题仍算实习，地点一律不误判（未填地点不挡人）；「只看实习」照常工作；我的页 profileGateStatus 返回 nil，不显示门槛提示（行为变化②）。",
+    init: w => { Object.assign(w, JSON.parse(JSON.stringify(baseInit))); w.lexiconLoaded = false; w.onlyInternships = false; },
+    steps: [
+      { label: "开「只看实习」——标题推断的 Intern 也在", run: w => { w.onlyInternships = true; } },
+      { label: "词典恢复加载", run: w => { w.lexiconLoaded = true; } },
+    ],
+  },
+  {
+    name: "④ 「只看实习」的行为变化",
+    desc: "「后端开发 Intern」：类型未填、标题带 Intern。看什么：模块的 isInternship 认它是实习，过滤器与判定一致；对比旧版——表现层字面量 jobType == \"internship\" 会把它漏掉（行为变化①，这正是泄漏盘点 P2 指出的打架）。",
+    init: w => { Object.assign(w, JSON.parse(JSON.stringify(baseInit))); w.onlyInternships = false; },
+    steps: [
+      { label: "开「只看实习」", run: w => { w.onlyInternships = true; } },
+      { label: "把「后端开发 Intern」标题改成不带 Intern", run: w => { w.jobs.find(j => j.id === "j3").title = "Backend Developer"; } },
+    ],
+  },
+  {
+    name: "⑤ 门槛查询跟草稿走",
+    desc: "已保存画像 4 个技能（就绪），但草稿删到只剩 1 个。看什么：我的页提示「再选 2 个」——gate 吃的是草稿字段，不是已保存画像；不会保存就提示，提示的是「如果现在保存，匹配还跑不起来」。注意「神秘技能」不计入可解析数。",
+    init: w => { Object.assign(w, JSON.parse(JSON.stringify(baseInit))); w.draft.skills = ["Swift", "神秘技能（不在词典）"]; w.draft.targetRoles = []; },
+    steps: [
+      { label: "草稿补上「SwiftUI」「iOS 开发」（3 个可解析）", run: w => { w.draft.skills.push("SwiftUI", "iOS 开发"); } },
+      { label: "草稿补上目标方向", run: w => { w.draft.targetRoles = ["iOS 开发实习"]; } },
+    ],
+  },
+  {
+    name: "⑥ 读画像失败也不抛",
+    desc: "画像存储读不出来。看什么：evaluate 不抛错，直接报「不可用」；eligibility 照常给兜底判定；三个屏没有一处 try/catch、没有「清空并置 unavailable」的收尾代码；错误语义的归属从三个 ViewModel 收进模块。",
+    init: w => { Object.assign(w, JSON.parse(JSON.stringify(baseInit))); w.profileReadFails = true; },
+    steps: [
+      { label: "恢复画像读取", run: w => { w.profileReadFails = false; } },
+    ],
+  },
+];
+
+let curScenario = -1, curStep = 0;
+function openScenario(i) {
+  curScenario = i; curStep = 0;
+  [...$("tabs").children].forEach((t, k) => t.classList.toggle("on", k === i));
+  const s = scenarios[i];
+  s.init(world);
+  act("进入场景「" + s.name + "」（世界已重置）", () => {});
+  $("scenario-desc").innerHTML = "<b>" + s.name + "</b> — " + s.desc;
+  renderSteps();
+}
+function renderSteps() {
+  const s = scenarios[curScenario];
+  $("scenario-steps").innerHTML = "";
+  s.steps.forEach((st, k) => {
+    const li = document.createElement("li");
+    if (k < curStep) { li.className = "done"; li.textContent = st.label; }
+    else if (k === curStep) {
+      const b = document.createElement("button");
+      b.className = "step"; b.textContent = "▶ " + st.label;
+      b.onclick = () => { act("场景步骤：" + st.label, st.run); curStep++; renderSteps(); };
+      li.appendChild(b);
+    } else { li.className = "ghost"; li.textContent = "（先做上一条）" + st.label; }
+    $("scenario-steps").appendChild(li);
+  });
+  if (curStep >= s.steps.length) {
+    const li = document.createElement("li");
+    li.innerHTML = '<span class="note">场景走完。去自由把玩区戳一戳，或换下一个场景。</span>';
+    $("scenario-steps").appendChild(li);
+  }
+}
+scenarios.forEach((s, k) => {
+  const t = document.createElement("button");
+  t.className = "tab"; t.textContent = s.name;
+  t.onclick = () => openScenario(k);
+  $("tabs").appendChild(t);
+});
+{
+  const reset = document.createElement("button");
+  reset.className = "tab"; reset.textContent = "↺ 回到初始世界";
+  reset.onclick = () => act("回到初始世界", w => Object.assign(w, JSON.parse(JSON.stringify(baseInit))));
+  $("tabs").appendChild(reset);
+}
+
+// —— 启动 ——
+buildControls();
+openScenario(0);
+</script>
+</body>
+</html>
