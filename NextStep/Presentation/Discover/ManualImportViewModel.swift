@@ -2,7 +2,6 @@ import Foundation
 import Observation
 import os
 
-
 /// Presentation state for the "paste a JD" form: field values, inline validation, save lifecycle,
 /// and Chinese error mapping.
 @Observable
