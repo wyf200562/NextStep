@@ -243,6 +243,14 @@ struct DiscoverViewModelTests {
                 eligibility: .ineligible(reason: .notInternship)
             ),
         ]
+        provider.verdicts = [
+            "remotive:a": JobVerdict(eligibility: .eligible, isInternship: true),
+            "manual:b": JobVerdict(eligibility: .eligible, isInternship: true),
+            "remotive:c": JobVerdict(
+                eligibility: .ineligible(reason: .notInternship),
+                isInternship: false
+            ),
+        ]
         let viewModel = DiscoverViewModel(
             jobRepository: repository,
             dateProvider: makeDateProvider(),
@@ -382,6 +390,12 @@ struct DiscoverViewModelTests {
             (job.identityKey, MatchFixtures.result(
                 score: nil,
                 eligibility: .ineligible(reason: .notInternship)
+            ))
+        })
+        provider.verdicts = Dictionary(uniqueKeysWithValues: jobs.map { job in
+            (job.identityKey, JobVerdict(
+                eligibility: .ineligible(reason: .notInternship),
+                isInternship: false
             ))
         })
         let viewModel = DiscoverViewModel(
@@ -546,6 +560,10 @@ struct DiscoverViewModelTests {
         provider.results = [
             "remotive:old": MatchFixtures.result(score: 70),
             "remotive:new": MatchFixtures.result(score: 90),
+        ]
+        provider.verdicts = [
+            "remotive:old": JobVerdict(eligibility: .eligible, isInternship: true),
+            "remotive:new": JobVerdict(eligibility: .eligible, isInternship: true),
         ]
         let viewModel = makeRefreshingViewModel(repository, provider: provider)
 
@@ -775,6 +793,12 @@ struct DiscoverViewModelTests {
             "remotive:full": MatchFixtures.result(
                 score: nil,
                 eligibility: .ineligible(reason: .notInternship)
+            ),
+        ]
+        provider.verdicts = [
+            "remotive:full": JobVerdict(
+                eligibility: .ineligible(reason: .notInternship),
+                isInternship: false
             ),
         ]
         let viewModel = makeRefreshingViewModel(repository, provider: provider)

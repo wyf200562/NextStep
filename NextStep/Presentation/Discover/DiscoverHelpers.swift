@@ -5,7 +5,7 @@ struct DiscoverJobItem {
     let job: JobPosting
     /// `nil` when the profile gate is unmet or matching is unavailable.
     let match: MatchResult?
-    /// From the module's gate-independent verdict, or the scored result when present.
+    /// From the module's gate-independent verdict.
     let eligibility: Eligibility
 }
 
@@ -38,11 +38,12 @@ enum DiscoverJobGrouping {
         var items: [DiscoverJobItem] = []
         items.reserveCapacity(visibleJobs.count)
         for job in visibleJobs {
-            let match = matches[job.identityKey]
-            let eligibility = verdicts[job.identityKey]?.eligibility
-                ?? match?.eligibility
-                ?? .eligible
-            items.append(DiscoverJobItem(job: job, match: match, eligibility: eligibility))
+            guard let verdict = verdicts[job.identityKey] else { continue }
+            items.append(DiscoverJobItem(
+                job: job,
+                match: matches[job.identityKey],
+                eligibility: verdict.eligibility
+            ))
         }
 
         var eligible: [DiscoverJobItem] = []

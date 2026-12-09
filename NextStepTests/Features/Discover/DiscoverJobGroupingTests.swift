@@ -25,6 +25,12 @@ struct DiscoverJobGroupingTests {
         Dictionary(uniqueKeysWithValues: pairs.map { ($0.identityKey, $1) })
     }
 
+    private func eligibleVerdicts(_ keys: [String]) -> [String: JobVerdict] {
+        Dictionary(uniqueKeysWithValues: keys.map {
+            ($0, JobVerdict(eligibility: .eligible, isInternship: true))
+        })
+    }
+
     @Test func readyEligibleSortsByScoreDescending() {
         let low = MatchFixtures.job(identityKey: "a")
         let high = MatchFixtures.job(identityKey: "b")
@@ -36,7 +42,8 @@ struct DiscoverJobGroupingTests {
                 (low, MatchFixtures.result(score: 70)),
                 (high, MatchFixtures.result(score: 90)),
                 (middle, MatchFixtures.result(score: 80)),
-            ])
+            ]),
+            verdicts: eligibleVerdicts(["a", "b", "c"])
         )
 
         #expect(groups.eligible.map(\.job.identityKey) == ["b", "c", "a"])
@@ -54,7 +61,8 @@ struct DiscoverJobGroupingTests {
                     score: 80,
                     matchedSkills: MatchFixtures.skills(["swift", "swiftui", "uikit"])
                 )),
-            ])
+            ]),
+            verdicts: eligibleVerdicts(["a", "b"])
         )
 
         #expect(groups.eligible.map(\.job.identityKey) == ["b", "a"])
@@ -77,7 +85,8 @@ struct DiscoverJobGroupingTests {
                 (undated, MatchFixtures.result(score: 80)),
                 (older, MatchFixtures.result(score: 80)),
                 (newer, MatchFixtures.result(score: 80)),
-            ])
+            ]),
+            verdicts: eligibleVerdicts(["a", "b", "c"])
         )
 
         #expect(groups.eligible.map(\.job.identityKey) == ["b", "a", "c"])
@@ -92,7 +101,8 @@ struct DiscoverJobGroupingTests {
             matches: matches([
                 (beta, MatchFixtures.result(score: 80)),
                 (alpha, MatchFixtures.result(score: 80)),
-            ])
+            ]),
+            verdicts: eligibleVerdicts(["alpha", "beta"])
         )
 
         #expect(groups.eligible.map(\.job.identityKey) == ["alpha", "beta"])
@@ -130,7 +140,12 @@ struct DiscoverJobGroupingTests {
                     score: nil,
                     eligibility: .ineligible(reason: .notInternship)
                 )),
-            ])
+            ]),
+            verdicts: [
+                "z": JobVerdict(eligibility: .ineligible(reason: .notInternship), isInternship: false),
+                "beta": JobVerdict(eligibility: .ineligible(reason: .notInternship), isInternship: false),
+                "alpha": JobVerdict(eligibility: .ineligible(reason: .notInternship), isInternship: false),
+            ]
         )
 
         #expect(groups.ineligible.map(\.job.identityKey) == ["alpha", "beta", "z"])
@@ -163,14 +178,20 @@ struct DiscoverJobGroupingTests {
                     score: nil,
                     eligibility: .ineligible(reason: .notInternship)
                 )),
-            ])
+            ]),
+            verdicts: [
+                "remotive:a": JobVerdict(eligibility: .eligible, isInternship: true),
+                "manual:c": JobVerdict(eligibility: .eligible, isInternship: true),
+                "manual:b": JobVerdict(eligibility: .ineligible(reason: .notInternship), isInternship: false),
+                "remotive:d": JobVerdict(eligibility: .ineligible(reason: .notInternship), isInternship: false),
+            ]
         )
 
         #expect(groups.eligible.map(\.job.identityKey) == ["remotive:a", "manual:c"])
         #expect(Set(groups.ineligible.map(\.job.identityKey)) == ["manual:b", "remotive:d"])
     }
 
-    @Test func profileIncompleteSortsEligibleByPublishedAtAndUsesFallbackEligibility() {
+    @Test func profileIncompleteSortsEligibleByPublishedAtAndGroupsByTheModulesVerdicts() {
         let newer = MatchFixtures.job(
             identityKey: "a",
             intakeMethod: .manual,
@@ -241,6 +262,17 @@ struct DiscoverJobGroupingTests {
         #expect(Set(groups.eligible.map(\.job.identityKey)) == ["intern", "inferred", "unknown"])
         #expect(groups.ineligible.map(\.job.identityKey) == ["full"])
         #expect(groups.ineligible.first?.eligibility == .ineligible(reason: .notInternship))
+    }
+
+    @Test func missingVerdictIsNotGroupedByAGuess() {
+        let job = MatchFixtures.job(identityKey: "a")
+        let groups = makeGroups(
+            jobs: [job],
+            matches: matches([(job, MatchFixtures.result(score: 80))])
+        )
+
+        #expect(groups.eligible.isEmpty)
+        #expect(groups.ineligible.isEmpty)
     }
 
     @Test func onlyInternshipsFiltersBothGroupsWithoutReordering() {
