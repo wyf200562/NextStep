@@ -98,6 +98,10 @@ _Avoid_: Cancelled, Abandoned
 
 ### 匹配
 
+**MatchProviding（匹配接缝）**:
+匹配模块对外的唯一接口：评分、分组判定、画像门槛查询都从这条接缝出，表现层不接触任何匹配实现；外接 LLM 时复用同一协议，承诺这条门不变。
+_Avoid_: MatchService（接缝的本地实现，不是接缝本身）, 绕过接缝直取 MatchingEngine
+
 **UserProfile（用户画像）**:
 用于匹配的全局用户信息：技能、目标方向、地点/时区、可实习时间和毕业年份。
 _Avoid_: Profile, Resume

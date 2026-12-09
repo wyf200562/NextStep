@@ -10,7 +10,7 @@
 - `JobPosting`（标题、标签、JD 纯文本、地点、岗位类型）；
 - 三份随 App 加载的词典：`SkillDictionary`、`RoleDirectionLexicon`、`LocationLexicon`。
 
-薄 `MatchService`（实现 `MatchProviding`）负责读取画像、执行画像门槛、调用引擎，并暴露 `evaluate(job:)` / `evaluate(jobs:)`。Discover、岗位详情、申请详情只依赖它。
+薄 `MatchService`（实现 `MatchProviding`）负责读取画像、执行画像门槛、调用引擎，并暴露 `evaluate(job:)` / `evaluate(jobs:)` / `eligibility(jobs:)`。Discover、岗位详情、申请详情只依赖它。
 
 `@Model` 实例直接作为引擎输入，不额外造值类型；匹配结果从不落库。
 
@@ -44,7 +44,7 @@
 - 分档：≥75 强匹配 / 50–74 可尝试 / <50 低匹配。
 - **低置信度**：描述为空，或未识别到任何技能时，`confidence = .low`，技能分减半后取整；UI 标 `*` 并提示「低置信度 / 信息不足」。
 - **ineligible**：`score = nil`、`band = nil`，但仍计算 matched/missing 与分项；UI 不展示假 0 分，只展示不符合原因（如「非实习（全职）」「地点不符（Europe）」）和技能命中数。
-- **画像门槛**：至少 3 个能解析到词典的技能 + 至少 1 个目标方向；不足时 `MatchResult = nil`，页面显示「完善画像后查看匹配」，岗位仍可浏览、分组和导入。eligible/ineligible 分组不依赖画像技能，因此画像不足时仍按岗位类型和地点分组。
+- **画像门槛**：至少 3 个能解析到词典的技能 + 至少 1 个目标方向；不足时 `MatchResult = nil`，页面显示「完善画像后查看匹配」，岗位仍可浏览、分组和导入。eligible/ineligible 分组不依赖画像技能，因此画像不足时仍按岗位类型和地点分组；词典不可用（匹配服务缺席）时只按岗位类型与标题推断判定，地点不做判定、宁放行不误报。
 
 ## 展示层的解释方式
 
