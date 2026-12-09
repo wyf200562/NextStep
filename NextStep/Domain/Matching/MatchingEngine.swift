@@ -73,9 +73,9 @@ nonisolated struct MatchingEngine: Sendable {
         job: JobPosting,
         lexicon: MatchingLexicon
     ) -> MatchResult {
-        let title = MatchingTextNormalizer.normalize(job.title)
-        let tags = MatchingTextNormalizer.normalize(job.tags.joined(separator: " "))
-        let description = MatchingTextNormalizer.normalize(job.descriptionPlainText)
+        let title = TextNormalizer.normalize(job.title)
+        let tags = TextNormalizer.normalize(job.tags.joined(separator: " "))
+        let description = TextNormalizer.normalize(job.descriptionPlainText)
 
         let scan = scanSkills(
             title: title,
@@ -165,7 +165,7 @@ nonisolated struct MatchingEngine: Sendable {
     ) -> JobVerdict {
         let jobType = evaluateJobType(
             jobType: job.jobTypeRaw,
-            title: MatchingTextNormalizer.normalize(job.title)
+            title: TextNormalizer.normalize(job.title)
         )
 
         let location: LocationEvaluation
@@ -222,7 +222,11 @@ nonisolated struct MatchingEngine: Sendable {
             var claimedRanges: [Range<Int>] = []
 
             for entry in dictionary.aliasesInScanOrder {
-                for range in MatchingTextNormalizer.occurrences(of: entry.alias, in: text) {
+                for range in WordBoundarySearch.occurrences(
+                    of: entry.alias,
+                    in: text,
+                    ignoringCase: false
+                ) {
                     let offsets = Self.offsets(of: range, in: text)
                     if claimedRanges.contains(where: { $0.overlaps(offsets) }) { continue }
                     claimedRanges.append(offsets)
@@ -285,7 +289,7 @@ nonisolated struct MatchingEngine: Sendable {
         var targetFamilies: Set<String> = []
         var fallbackRoles: [String] = []
         for targetRole in profile.targetRoles {
-            let normalized = MatchingTextNormalizer.normalize(targetRole)
+            let normalized = TextNormalizer.normalize(targetRole)
             let families = lexicon.directionIDs(in: normalized)
             if families.isEmpty {
                 fallbackRoles.append(normalized)
@@ -314,9 +318,9 @@ nonisolated struct MatchingEngine: Sendable {
     private func targetFallbackMatches(_ roles: [String], in text: String) -> Bool {
         guard !text.isEmpty else { return false }
         for role in roles where !role.isEmpty {
-            if MatchingTextNormalizer.containsAlias(role, in: text) { return true }
+            if WordBoundarySearch.contains(role, in: text, ignoringCase: false) { return true }
             for token in Self.latinTokens(in: role) where !Self.fallbackStopWords.contains(token) {
-                if MatchingTextNormalizer.containsAlias(token, in: text) { return true }
+                if WordBoundarySearch.contains(token, in: text, ignoringCase: false) { return true }
             }
         }
         return false
@@ -356,7 +360,7 @@ nonisolated struct MatchingEngine: Sendable {
         jobLocation: String?,
         lexicon: LocationLexicon
     ) -> LocationEvaluation {
-        let normalizedLocation = MatchingTextNormalizer.normalize(jobLocation ?? "")
+        let normalizedLocation = TextNormalizer.normalize(jobLocation ?? "")
         guard !normalizedLocation.isEmpty else {
             return LocationEvaluation(component: Self.unknownLocationScore, outcome: .unknown)
         }
@@ -370,12 +374,12 @@ nonisolated struct MatchingEngine: Sendable {
 
         var keywords: [String] = []
         for location in preferredLocations {
-            let normalized = MatchingTextNormalizer.normalize(location)
+            let normalized = TextNormalizer.normalize(location)
             if !normalized.isEmpty { keywords.append(normalized) }
         }
         if let timeZoneIdentifier {
             for component in timeZoneIdentifier.split(separator: "/") {
-                let normalized = MatchingTextNormalizer.normalize(
+                let normalized = TextNormalizer.normalize(
                     String(component).replacingOccurrences(of: "_", with: " ")
                 )
                 if !normalized.isEmpty { keywords.append(normalized) }
@@ -397,7 +401,7 @@ nonisolated struct MatchingEngine: Sendable {
         for keyword in keywords {
             let keywordRegions = lexicon.regionIDs(in: keyword)
             if jobHasRegionRestriction, keywordRegions.contains(remoteID) { continue }
-            if MatchingTextNormalizer.containsAlias(keyword, in: normalizedLocation) {
+            if WordBoundarySearch.contains(keyword, in: normalizedLocation, ignoringCase: false) {
                 return LocationEvaluation(
                     component: MatchComponents.maxima.location,
                     outcome: .matched

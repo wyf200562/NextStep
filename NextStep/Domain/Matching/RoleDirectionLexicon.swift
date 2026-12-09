@@ -34,7 +34,7 @@ nonisolated struct RoleDirectionLexicon: Sendable, Equatable {
             byID[direction.id] = direction
             var seenForDirection: Set<String> = []
             for candidate in direction.aliases {
-                let alias = MatchingTextNormalizer.normalize(candidate)
+                let alias = TextNormalizer.normalize(candidate)
                 guard !alias.isEmpty, seenForDirection.insert(alias).inserted else { continue }
 
                 if let existingOwner = owners[alias] {
@@ -67,11 +67,11 @@ nonisolated struct RoleDirectionLexicon: Sendable, Equatable {
 
     /// Every family with at least one alias appearing in the text.
     func directionIDs(in text: String) -> Set<String> {
-        let normalized = MatchingTextNormalizer.normalize(text)
+        let normalized = TextNormalizer.normalize(text)
         guard !normalized.isEmpty else { return [] }
 
         var result: Set<String> = []
-        for entry in aliasesInScanOrder where MatchingTextNormalizer.containsAlias(entry.alias, in: normalized) {
+        for entry in aliasesInScanOrder where WordBoundarySearch.contains(entry.alias, in: normalized, ignoringCase: false) {
             result.insert(entry.directionID)
         }
         return result

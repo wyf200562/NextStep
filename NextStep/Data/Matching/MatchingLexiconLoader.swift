@@ -62,7 +62,7 @@ nonisolated struct MatchingLexiconLoader: Sendable {
 
     // MARK: - Skills
 
-    static func makeSkillLexicon(from data: Data) throws -> SkillLexicon {
+    private static func makeSkillLexicon(from data: Data) throws -> SkillLexicon {
         let resource = "SkillLexicon"
         let records: [SkillRecord] = try decode([SkillRecord].self, from: data, resource: resource)
 
@@ -100,7 +100,7 @@ nonisolated struct MatchingLexiconLoader: Sendable {
 
     // MARK: - Role directions
 
-    static func makeRoleDirectionLexicon(from data: Data) throws -> RoleDirectionLexicon {
+    private static func makeRoleDirectionLexicon(from data: Data) throws -> RoleDirectionLexicon {
         let resource = "RoleDirectionLexicon"
         let records: [DirectionRecord] = try decode([DirectionRecord].self, from: data, resource: resource)
 
@@ -131,7 +131,7 @@ nonisolated struct MatchingLexiconLoader: Sendable {
 
     // MARK: - Locations
 
-    static func makeLocationLexicon(from data: Data) throws -> LocationLexicon {
+    private static func makeLocationLexicon(from data: Data) throws -> LocationLexicon {
         let resource = "LocationLexicon"
         let records: [LocationRecord] = try decode([LocationRecord].self, from: data, resource: resource)
 
