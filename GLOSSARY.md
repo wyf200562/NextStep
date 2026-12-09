@@ -114,6 +114,18 @@ _Avoid_: MatchScore（只是其中一部分）
 由 UserProfile、JobPosting 和 SkillDictionary 计算 MatchResult 的纯计算模块；不读写存储。
 _Avoid_: MatchCalculator, Matcher
 
+**Eligibility（符合性）**:
+岗位侧的分组判定，回答「这个 JobPosting 进符合组还是不符合组」。只依据岗位类型与地点两条硬规则：非实习、地点不符 ⇒ 不符合；技能与方向不参与，它们影响的是匹配分，不是资格。词典不可用时仍可判定，降级为仅岗位类型、地点宁放行不误判。
+_Avoid_: isInternship（同一条类型规则导出的岗位属性，供「只看实习」过滤用，不是判定本身）
+
+**MatchAvailability（匹配可用性）**:
+用户侧状态，回答「这轮给不给得出匹配分、为什么」：ready（画像门槛已满足）、profileIncomplete（门槛未满，补齐即可）、unavailable（词典不可用或画像读取失败）。由匹配模块显式报告，不靠空结果暗示；门槛未满与不可用对用户的行动建议不同。
+_Avoid_: MatchStatus（「状态」过宽，这个词特指匹配能不能产出分）
+
+**ProfileGate（画像门槛）**:
+匹配的前置规则：UserProfile 至少有 3 个词典可解析的 Skill 和 1 个非空 TargetRole。不满足 ⇒ 不给匹配分（MatchAvailability 为 profileIncomplete），分组判定照给。门槛归匹配模块：它执法，其他层只查询（profileGateStatus），不自算、不重写。
+_Avoid_: Gate（裸词，不指明是谁的门槛）, Threshold（门槛是复合规则，不是单个数字）
+
 **技能标签**:
 匹配解释中表示一项技能的小标签，分“已匹配/缺失”两种状态；是展示元素，不是领域实体。
 _Avoid_: Chip, SkillLabel
