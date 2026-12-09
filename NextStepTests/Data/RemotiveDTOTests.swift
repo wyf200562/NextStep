@@ -195,13 +195,14 @@ struct RemotiveDTOTests {
         #expect(response.drafts.last?.identityKey == "remotive:2091141")
     }
 
-    @Test func unrecognizedJobTypeBecomesNilWithoutFailingTheDraft() throws {
+    @Test func unrecognizedJobTypeKeepsItsSourceTextWithoutFailingTheDraft() throws {
         let json = """
-        { "jobs": [ { "id": 1, "title": "iOS Engineer", "company_name": "Acme", "job_type": "shift_lead" } ] }
+        { "jobs": [ { "id": 1, "title": "iOS Engineer", "company_name": "Acme", "job_type": "  Shift_Lead  " } ] }
         """
         let draft = try #require(try decode(json).drafts.first)
 
         #expect(draft.jobType == nil)
+        #expect(draft.unclassifiedJobTypeText == "shift_lead")
     }
 
     @Test func nonWebURLsBecomeNilInsteadOfInvalidDrafts() throws {

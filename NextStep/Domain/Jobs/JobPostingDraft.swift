@@ -14,6 +14,8 @@ nonisolated struct JobPostingDraft: Sendable, Equatable {
     let jobURL: URL?
     let location: String?
     let jobType: JobType?
+    /// The source's job-type text when it resolves to no `JobType`; stored and shown verbatim.
+    let unclassifiedJobTypeText: String?
     let tags: [String]
     let publishedAt: Date?
     let salary: String?
@@ -29,6 +31,7 @@ nonisolated struct JobPostingDraft: Sendable, Equatable {
         jobURL: URL? = nil,
         location: String? = nil,
         jobType: JobType? = nil,
+        unclassifiedJobTypeText: String? = nil,
         tags: [String] = [],
         publishedAt: Date? = nil,
         salary: String? = nil,
@@ -43,6 +46,7 @@ nonisolated struct JobPostingDraft: Sendable, Equatable {
         self.jobURL = jobURL
         self.location = location
         self.jobType = jobType
+        self.unclassifiedJobTypeText = unclassifiedJobTypeText
         self.tags = tags
         self.publishedAt = publishedAt
         self.salary = salary

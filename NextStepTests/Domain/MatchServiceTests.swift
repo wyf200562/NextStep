@@ -173,6 +173,22 @@ struct MatchServiceTests {
         #expect(verdicts["manual:inferred"]?.eligibility == .eligible)
     }
 
+    @Test func anUnclassifiedStoredJobTypeStaysEligibleAsUnknown() throws {
+        let service = try Fixtures.service(
+            profile: Fixtures.profile(skills: ["Swift"])
+        )
+        let job = Fixtures.job(
+            identityKey: "manual:temporary",
+            title: "iOS Engineer",
+            jobType: "temporary"
+        )
+
+        let verdict = try #require(service.eligibility(jobs: [job])[job.identityKey])
+
+        #expect(job.jobType == nil)
+        #expect(verdict == JobVerdict(eligibility: .eligible, isInternship: false))
+    }
+
     @Test func aMissingLexiconDegradesEligibilityToTheJobTypeRule() throws {
         let repository = Fixtures.repository(
             profile: Fixtures.profile(

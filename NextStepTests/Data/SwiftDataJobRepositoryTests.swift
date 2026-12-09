@@ -118,7 +118,9 @@ struct SwiftDataJobRepositoryTests {
     private func makeDraft(
         id: Int,
         title: String = "iOS Intern",
-        descriptionPlainText: String = "Build with Swift."
+        descriptionPlainText: String = "Build with Swift.",
+        jobType: JobType? = .internship,
+        unclassifiedJobTypeText: String? = nil
     ) -> JobPostingDraft {
         JobPostingDraft(
             identityKey: "remotive:\(id)",
@@ -129,7 +131,8 @@ struct SwiftDataJobRepositoryTests {
             externalJobID: String(id),
             jobURL: URL(string: "https://remotive.com/jobs/\(id)"),
             location: "Worldwide",
-            jobType: .internship,
+            jobType: jobType,
+            unclassifiedJobTypeText: unclassifiedJobTypeText,
             tags: ["Swift"],
             publishedAt: Date(timeIntervalSince1970: 1_600_000_000 + Double(id))
         )
@@ -333,6 +336,44 @@ struct SwiftDataJobRepositoryTests {
         #expect(repository.lastRefreshAt(for: .manual) == nil)
         let recordedCount = await recorder.count
         #expect(recordedCount == 1)
+    }
+
+    @Test func refreshStoresAnUnrecognizedJobTypeVerbatimOnInsertAndUpdate() async throws {
+        let container = try ModelContainerFactory.makeContainer(isStoredInMemoryOnly: true)
+        let testLedger = TestLedger(now: start)
+        defer { testLedger.cleanUp() }
+        let context = container.mainContext
+
+        let firstRepository = makeRepository(
+            context: context,
+            ledger: testLedger.ledger,
+            clock: testLedger.clock,
+            remoteOutcome: .drafts([
+                makeDraft(id: 1, title: "iOS Engineer", jobType: nil, unclassifiedJobTypeText: "temporary"),
+            ])
+        )
+        _ = await firstRepository.refreshDiscover(query: JobQuery())
+
+        let inserted = try #require(try firstRepository.cachedJobs().first)
+        #expect(inserted.jobType == nil)
+        #expect(inserted.jobTypeRaw == "temporary")
+        #expect(inserted.jobTypeDisplayName == "temporary")
+
+        testLedger.clock.now = start.addingTimeInterval(61)
+        let secondRepository = makeRepository(
+            context: context,
+            ledger: testLedger.ledger,
+            clock: testLedger.clock,
+            remoteOutcome: .drafts([
+                makeDraft(id: 1, title: "iOS Engineer", jobType: nil, unclassifiedJobTypeText: "shift_lead"),
+            ])
+        )
+        _ = await secondRepository.refreshDiscover(query: JobQuery())
+
+        let updated = try #require(try secondRepository.cachedJobs().first)
+        #expect(updated.jobType == nil)
+        #expect(updated.jobTypeRaw == "shift_lead")
+        #expect(updated.jobTypeDisplayName == "shift_lead")
     }
 
     @Test func refreshUpsertsByIdentityKeyAndCountsEveryTouchedDraft() async throws {

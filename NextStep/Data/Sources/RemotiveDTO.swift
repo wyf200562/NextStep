@@ -93,6 +93,7 @@ nonisolated struct RemotiveJobDTO: Decodable, Sendable {
             return nil
         }
 
+        let parsedJobType = JobType.parsing(jobType)
         return JobPostingDraft(
             identityKey: JobIdentityKey.remotive(externalID: String(id)),
             intakeMethod: .remotive,
@@ -102,7 +103,8 @@ nonisolated struct RemotiveJobDTO: Decodable, Sendable {
             externalJobID: String(id),
             jobURL: WebURL.parse(url),
             location: Self.trimmed(candidateRequiredLocation),
-            jobType: JobType.parsing(Self.trimmed(jobType)),
+            jobType: parsedJobType,
+            unclassifiedJobTypeText: parsedJobType == nil ? Self.trimmed(jobType)?.lowercased() : nil,
             tags: tags ?? [],
             publishedAt: Self.parseDate(publicationDate),
             salary: Self.trimmed(salary),

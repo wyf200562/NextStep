@@ -128,7 +128,7 @@ final class SwiftDataJobRepository: JobRepository {
             existing.externalJobID = draft.externalJobID
             existing.jobURL = draft.jobURL
             existing.location = draft.location
-            existing.jobTypeRaw = draft.jobType?.rawValue
+            existing.jobTypeRaw = draft.jobType?.rawValue ?? draft.unclassifiedJobTypeText
             existing.tags = draft.tags
             existing.publishedAt = draft.publishedAt
             existing.salary = draft.salary
@@ -145,7 +145,7 @@ final class SwiftDataJobRepository: JobRepository {
                 externalJobID: draft.externalJobID,
                 jobURL: draft.jobURL,
                 location: draft.location,
-                jobTypeRaw: draft.jobType?.rawValue,
+                jobTypeRaw: draft.jobType?.rawValue ?? draft.unclassifiedJobTypeText,
                 tags: draft.tags,
                 publishedAt: draft.publishedAt,
                 salary: draft.salary,
