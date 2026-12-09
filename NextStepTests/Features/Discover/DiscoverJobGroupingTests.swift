@@ -8,14 +8,14 @@ struct DiscoverJobGroupingTests {
     private func makeGroups(
         jobs: [JobPosting],
         matches: [String: MatchResult] = [:],
-        fallbackEligibility: [String: Eligibility] = [:],
+        verdicts: [String: JobVerdict] = [:],
         availability: MatchAvailability = .ready,
         onlyInternships: Bool = false
     ) -> DiscoverJobGroups {
         DiscoverJobGrouping.make(
             jobs: jobs,
             matches: matches,
-            fallbackEligibility: fallbackEligibility,
+            verdicts: verdicts,
             availability: availability,
             onlyInternships: onlyInternships
         )
@@ -33,9 +33,9 @@ struct DiscoverJobGroupingTests {
         let groups = makeGroups(
             jobs: [low, high, middle],
             matches: matches([
-                (low, MatchFixtures.result(score: 70, band: .medium)),
-                (high, MatchFixtures.result(score: 90, band: .strong)),
-                (middle, MatchFixtures.result(score: 80, band: .strong)),
+                (low, MatchFixtures.result(score: 70)),
+                (high, MatchFixtures.result(score: 90)),
+                (middle, MatchFixtures.result(score: 80)),
             ])
         )
 
@@ -49,10 +49,10 @@ struct DiscoverJobGroupingTests {
         let groups = makeGroups(
             jobs: [fewer, more],
             matches: matches([
-                (fewer, MatchFixtures.result(score: 80, matchedSkills: ["swift"])),
+                (fewer, MatchFixtures.result(score: 80, matchedSkills: MatchFixtures.skills(["swift"]))),
                 (more, MatchFixtures.result(
                     score: 80,
-                    matchedSkills: ["swift", "swiftui", "uikit"]
+                    matchedSkills: MatchFixtures.skills(["swift", "swiftui", "uikit"])
                 )),
             ])
         )
@@ -120,17 +120,14 @@ struct DiscoverJobGroupingTests {
             matches: matches([
                 (old, MatchFixtures.result(
                     score: nil,
-                    band: nil,
                     eligibility: .ineligible(reason: .notInternship)
                 )),
                 (newBeta, MatchFixtures.result(
                     score: nil,
-                    band: nil,
                     eligibility: .ineligible(reason: .notInternship)
                 )),
                 (newAlpha, MatchFixtures.result(
                     score: nil,
-                    band: nil,
                     eligibility: .ineligible(reason: .notInternship)
                 )),
             ])
@@ -157,15 +154,13 @@ struct DiscoverJobGroupingTests {
             jobs: [remotiveEligible, manualIneligible, manualEligible, remotiveIneligible],
             matches: matches([
                 (remotiveEligible, MatchFixtures.result(score: 90)),
-                (manualEligible, MatchFixtures.result(score: 60, band: .medium)),
+                (manualEligible, MatchFixtures.result(score: 60)),
                 (manualIneligible, MatchFixtures.result(
                     score: nil,
-                    band: nil,
                     eligibility: .ineligible(reason: .notInternship)
                 )),
                 (remotiveIneligible, MatchFixtures.result(
                     score: nil,
-                    band: nil,
                     eligibility: .ineligible(reason: .notInternship)
                 )),
             ])
@@ -193,11 +188,14 @@ struct DiscoverJobGroupingTests {
 
         let groups = makeGroups(
             jobs: [newer, older, undated, locationMismatch],
-            fallbackEligibility: [
-                "a": .eligible,
-                "b": .eligible,
-                "c": .eligible,
-                "d": .ineligible(reason: .locationMismatch),
+            verdicts: [
+                "a": JobVerdict(eligibility: .eligible, isInternship: true),
+                "b": JobVerdict(eligibility: .eligible, isInternship: true),
+                "c": JobVerdict(eligibility: .eligible, isInternship: true),
+                "d": JobVerdict(
+                    eligibility: .ineligible(reason: .locationMismatch),
+                    isInternship: true
+                ),
             ],
             availability: .profileIncomplete
         )
@@ -208,7 +206,7 @@ struct DiscoverJobGroupingTests {
         #expect(groups.eligible.allSatisfy { $0.match == nil })
     }
 
-    @Test func unavailableFallsBackToStoredJobTypeAndTitleInference() {
+    @Test func unavailableStillGroupsByTheModulesVerdicts() {
         let internship = MatchFixtures.job(identityKey: "intern", jobType: "internship")
         let fullTime = MatchFixtures.job(
             identityKey: "full",
@@ -228,6 +226,15 @@ struct DiscoverJobGroupingTests {
 
         let groups = makeGroups(
             jobs: [internship, fullTime, inferred, unknown],
+            verdicts: [
+                "intern": JobVerdict(eligibility: .eligible, isInternship: true),
+                "full": JobVerdict(
+                    eligibility: .ineligible(reason: .notInternship),
+                    isInternship: false
+                ),
+                "inferred": JobVerdict(eligibility: .eligible, isInternship: true),
+                "unknown": JobVerdict(eligibility: .eligible, isInternship: false),
+            ],
             availability: .unavailable
         )
 
@@ -264,16 +271,27 @@ struct DiscoverJobGroupingTests {
             matches: [
                 "full:best": MatchFixtures.result(score: 99),
                 "intern:high": MatchFixtures.result(score: 80),
-                "intern:low": MatchFixtures.result(score: 60, band: .medium),
+                "intern:low": MatchFixtures.result(score: 60),
                 "full:blocked": MatchFixtures.result(
                     score: nil,
-                    band: nil,
                     eligibility: .ineligible(reason: .notInternship)
                 ),
                 "intern:blocked": MatchFixtures.result(
                     score: nil,
-                    band: nil,
                     eligibility: .ineligible(reason: .locationMismatch)
+                ),
+            ],
+            verdicts: [
+                "full:best": JobVerdict(eligibility: .eligible, isInternship: false),
+                "intern:high": JobVerdict(eligibility: .eligible, isInternship: true),
+                "intern:low": JobVerdict(eligibility: .eligible, isInternship: true),
+                "full:blocked": JobVerdict(
+                    eligibility: .ineligible(reason: .notInternship),
+                    isInternship: false
+                ),
+                "intern:blocked": JobVerdict(
+                    eligibility: .ineligible(reason: .locationMismatch),
+                    isInternship: true
                 ),
             ],
             onlyInternships: true

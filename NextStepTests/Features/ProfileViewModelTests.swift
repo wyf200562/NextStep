@@ -21,7 +21,8 @@ struct ProfileViewModelTests {
 
         let viewModel = ProfileViewModel(
             repository: repository,
-            lexicon: try Fixtures.lexicon()
+            lexicon: try Fixtures.lexicon(),
+            matchProvider: FakeMatchProvider()
         )
 
         #expect(viewModel.draft.skills == ["Swift", "SwiftUI"])
@@ -56,7 +57,8 @@ struct ProfileViewModelTests {
         let fixture = try Fixtures.makeRepository()
         let viewModel = ProfileViewModel(
             repository: fixture.repository,
-            lexicon: try Fixtures.lexicon()
+            lexicon: try Fixtures.lexicon(),
+            matchProvider: FakeMatchProvider()
         )
 
         #expect(viewModel.addSkill(named: "swift"))
@@ -68,15 +70,14 @@ struct ProfileViewModelTests {
 
         #expect(viewModel.draft.skills == ["Swift", "SwiftUI"])
         #expect(viewModel.selectedSkillCount == 2)
-        #expect(viewModel.resolvableSkillCount == 2)
     }
 
     @Test("toggling a skill adds or removes its canonical name")
     func togglingSkillUpdatesTheSelection() throws {
         let fixture = try Fixtures.makeRepository()
         let lexicon = try Fixtures.lexicon()
-        let viewModel = ProfileViewModel(repository: fixture.repository, lexicon: lexicon)
-        let swift = try #require(lexicon.skillDictionary.skill(named: "Swift"))
+        let viewModel = ProfileViewModel(repository: fixture.repository, lexicon: lexicon, matchProvider: FakeMatchProvider())
+        let swift = try #require(lexicon.skillLexicon.skill(named: "Swift"))
 
         viewModel.toggleSkill(swift)
         #expect(viewModel.draft.skills == ["Swift"])
@@ -96,52 +97,68 @@ struct ProfileViewModelTests {
 
         let viewModel = ProfileViewModel(
             repository: fixture.repository,
-            lexicon: try Fixtures.lexicon()
+            lexicon: try Fixtures.lexicon(),
+            matchProvider: FakeMatchProvider()
         )
 
         #expect(viewModel.draft.skills == ["Swift", "SwiftUI"])
         #expect(viewModel.hasUnsavedChanges == false)
     }
 
-    @Test("the skill gate hint counts resolvable skills and updates live")
+    @Test("the skill gate hint reads the provider's draft status")
     func skillGateHintBoundaries() throws {
         let fixture = try Fixtures.makeRepository()
+        let provider = FakeMatchProvider()
         let viewModel = ProfileViewModel(
             repository: fixture.repository,
-            lexicon: try Fixtures.lexicon()
+            lexicon: try Fixtures.lexicon(),
+            matchProvider: provider
         )
 
+        provider.gateStatus = ProfileGateStatus(
+            remainingResolvableSkills: 3,
+            hasTargetRole: false
+        )
         #expect(viewModel.skillGateHint == "再选 3 个技能后才会计算匹配")
 
         viewModel.addSkill(named: "Swift")
+        provider.gateStatus = ProfileGateStatus(
+            remainingResolvableSkills: 2,
+            hasTargetRole: false
+        )
         #expect(viewModel.skillGateHint == "再选 2 个技能后才会计算匹配")
+        #expect(provider.gateStatusCalls.last?.skills == ["Swift"])
 
-        viewModel.addSkill(named: "SwiftUI")
-        #expect(viewModel.skillGateHint == "再选 1 个技能后才会计算匹配")
-
-        viewModel.addSkill(named: "UIKit")
-        #expect(viewModel.skillGateHint == nil)
-
-        viewModel.draft.skills.append("UnknownSkill")
-        #expect(viewModel.resolvableSkillCount == 3)
+        provider.gateStatus = ProfileGateStatus(
+            remainingResolvableSkills: 0,
+            hasTargetRole: false
+        )
         #expect(viewModel.skillGateHint == nil)
     }
 
-    @Test("the target-role gate hint follows the live draft")
+    @Test("the target-role gate hint reads the provider's draft status")
     func targetRoleGateHintFollowsTheDraft() throws {
         let fixture = try Fixtures.makeRepository()
+        let provider = FakeMatchProvider()
         let viewModel = ProfileViewModel(
             repository: fixture.repository,
-            lexicon: try Fixtures.lexicon()
+            lexicon: try Fixtures.lexicon(),
+            matchProvider: provider
         )
 
+        provider.gateStatus = ProfileGateStatus(
+            remainingResolvableSkills: 0,
+            hasTargetRole: false
+        )
         #expect(viewModel.targetRoleGateHint == "填写目标方向后才会计算匹配")
 
         viewModel.draft.targetRoles = ["iOS 开发实习"]
+        provider.gateStatus = ProfileGateStatus(
+            remainingResolvableSkills: 0,
+            hasTargetRole: true
+        )
         #expect(viewModel.targetRoleGateHint == nil)
-
-        viewModel.draft.targetRoles = ["   "]
-        #expect(viewModel.targetRoleGateHint == "填写目标方向后才会计算匹配")
+        #expect(provider.gateStatusCalls.last?.targetRoles == ["iOS 开发实习"])
     }
 
     @Test("saving a fully empty profile is allowed")
@@ -149,7 +166,8 @@ struct ProfileViewModelTests {
         let fixture = try Fixtures.makeRepository()
         let viewModel = ProfileViewModel(
             repository: fixture.repository,
-            lexicon: try Fixtures.lexicon()
+            lexicon: try Fixtures.lexicon(),
+            matchProvider: FakeMatchProvider()
         )
 
         #expect(viewModel.draft.skills.isEmpty)
@@ -176,7 +194,8 @@ struct ProfileViewModelTests {
         let fixture = try Fixtures.makeRepository()
         let viewModel = ProfileViewModel(
             repository: fixture.repository,
-            lexicon: try Fixtures.lexicon()
+            lexicon: try Fixtures.lexicon(),
+            matchProvider: FakeMatchProvider()
         )
 
         #expect(viewModel.hasUnsavedChanges == false)
@@ -197,7 +216,7 @@ struct ProfileViewModelTests {
     func saveFailureShowsRetryCopyAndKeepsDirty() {
         let repository = StubUserProfileRepository()
         repository.saveError = RepositoryError.saveFailed
-        let viewModel = ProfileViewModel(repository: repository, lexicon: nil)
+        let viewModel = ProfileViewModel(repository: repository, lexicon: nil, matchProvider: FakeMatchProvider())
         viewModel.draft.targetRoles = ["iOS 开发实习"]
 
         viewModel.save()
@@ -213,7 +232,7 @@ struct ProfileViewModelTests {
         let repository = StubUserProfileRepository()
         repository.fetchError = RepositoryError.loadFailed
 
-        let viewModel = ProfileViewModel(repository: repository, lexicon: nil)
+        let viewModel = ProfileViewModel(repository: repository, lexicon: nil, matchProvider: FakeMatchProvider())
 
         #expect(viewModel.loadErrorMessage == "加载失败，请稍后重试")
         #expect(viewModel.draft.skills.isEmpty)
@@ -226,11 +245,17 @@ struct ProfileViewModelTests {
         seeded.skills = ["Swift"]
         try fixture.repository.save(seeded)
 
-        let viewModel = ProfileViewModel(repository: fixture.repository, lexicon: nil)
+        let provider = FakeMatchProvider()
+        let viewModel = ProfileViewModel(
+            repository: fixture.repository,
+            lexicon: nil,
+            matchProvider: provider
+        )
 
         #expect(viewModel.isSkillPickerEnabled == false)
         #expect(viewModel.skillAvailabilityMessage == "技能词典暂不可用")
         #expect(viewModel.skillGateHint == nil)
+        #expect(viewModel.targetRoleGateHint == nil)
         #expect(viewModel.addSkill(named: "SwiftUI") == false)
         #expect(viewModel.draft.skills == ["Swift"])
 
@@ -256,6 +281,7 @@ struct ProfileViewModelTests {
         let viewModel = ProfileViewModel(
             repository: fixture.repository,
             lexicon: nil,
+            matchProvider: FakeMatchProvider(),
             dateProvider: FixedDateProvider(now: fixedNow)
         )
 
@@ -277,7 +303,7 @@ struct ProfileViewModelTests {
     @Test("target roles and preferred locations trim, reject blanks, and dedupe")
     func tagEntryTrimsAndDedupes() throws {
         let fixture = try Fixtures.makeRepository()
-        let viewModel = ProfileViewModel(repository: fixture.repository, lexicon: nil)
+        let viewModel = ProfileViewModel(repository: fixture.repository, lexicon: nil, matchProvider: FakeMatchProvider())
 
         viewModel.addTargetRole("  iOS 开发实习 ")
         viewModel.addTargetRole("ios 开发实习")
@@ -349,7 +375,7 @@ struct ProfileViewModelTests {
 
         static func lexicon() throws -> MatchingLexicon {
             try MatchingLexiconLoader.makeLexicon(
-                skillDictionaryData: Data(skillJSON.utf8),
+                skillLexiconData: Data(skillJSON.utf8),
                 roleDirectionData: Data(directionJSON.utf8),
                 locationData: Data(locationJSON.utf8)
             )

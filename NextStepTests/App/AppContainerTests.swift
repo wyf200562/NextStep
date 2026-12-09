@@ -7,9 +7,15 @@ import Testing
 struct AppContainerTests {
     @MainActor
     private final class StubMatchProvider: MatchProviding {
-        func evaluate(job: JobPosting) throws -> MatchResult? { nil }
-        func evaluate(jobs: [JobPosting]) throws -> [String: MatchResult] { [:] }
-        func eligibility(jobs: [JobPosting]) throws -> [String: Eligibility] { [:] }
+        func evaluate(jobs: [JobPosting]) -> MatchEvaluation {
+            MatchEvaluation(availability: .unavailable, results: [:])
+        }
+
+        func eligibility(jobs: [JobPosting]) -> [String: JobVerdict] { [:] }
+
+        func profileGateStatus(skills: [String], targetRoles: [String]) -> ProfileGateStatus? {
+            nil
+        }
     }
 
     @Test func wiresInjectedContainerDateProviderRouterAndRepositories() throws {
@@ -35,8 +41,7 @@ struct AppContainerTests {
         #expect(remoteSource is RemotiveJobSource)
         #expect(remoteSource.intakeMethod == .remotive)
         #expect(container.jobRepository is SwiftDataJobRepository)
-        let provider = try #require(container.matchProvider)
-        #expect(provider is MatchService)
+        #expect(container.matchProvider is MatchService)
     }
 
     @Test func defaultJobRepositoryReadsTheInjectedRefreshLedger() throws {
@@ -66,8 +71,7 @@ struct AppContainerTests {
         let modelContainer = try ModelContainerFactory.makeContainer(isStoredInMemoryOnly: true)
         let container = AppContainer(modelContainer: modelContainer)
 
-        let provider = try #require(container.matchProvider)
-        #expect(provider is MatchService)
+        #expect(container.matchProvider is MatchService)
         #expect(container.matchingLexicon != nil)
     }
 
@@ -80,10 +84,10 @@ struct AppContainerTests {
         #expect(container.matchProvider === provider)
     }
 
-    @Test func matchingDegradesToNilWhenTheLexiconCannotLoad() throws {
+    @Test func matchingStaysWiredButSelfReportsUnavailableWhenTheLexiconCannotLoad() throws {
         let modelContainer = try ModelContainerFactory.makeContainer(isStoredInMemoryOnly: true)
         let loader = MatchingLexiconLoader(
-            skillDictionaryURL: nil,
+            skillLexiconURL: nil,
             roleDirectionURL: nil,
             locationURL: nil
         )
@@ -93,8 +97,11 @@ struct AppContainerTests {
             matchingLexiconLoader: loader
         )
 
-        #expect(container.matchProvider == nil)
+        #expect(container.matchProvider is MatchService)
         #expect(container.matchingLexicon == nil)
+        let evaluation = container.matchProvider.evaluate(jobs: [])
+        #expect(evaluation.availability == .unavailable)
+        #expect(evaluation.results.isEmpty)
     }
 
     @Test func inMemoryContainerProvidesWorkingProfileRepository() throws {

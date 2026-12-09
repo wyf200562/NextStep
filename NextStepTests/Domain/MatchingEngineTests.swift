@@ -19,7 +19,7 @@ struct MatchingEngineTests {
 
         let result = try #require(engine.evaluate(profile: profile, job: job, lexicon: Fixtures.lexicon()))
 
-        #expect(result.matchedSkills == ["swiftui"])
+        #expect(result.matchedSkills.map(\.id) == ["swiftui"])
         #expect(result.missingSkills.isEmpty)
         #expect(!result.evidence.contains { $0.skillID == "swift" })
         #expect(result.evidence.contains { $0.skillID == "swiftui" && $0.field == .title })
@@ -37,7 +37,7 @@ struct MatchingEngineTests {
 
         let result = try #require(engine.evaluate(profile: profile, job: job, lexicon: Fixtures.lexicon()))
 
-        #expect(result.matchedSkills == ["swift"])
+        #expect(result.matchedSkills.map(\.id) == ["swift"])
     }
 
     @Test func multiWordSwiftUIAliasWinsOverItsPrefix() throws {
@@ -52,8 +52,8 @@ struct MatchingEngineTests {
 
         let result = try #require(engine.evaluate(profile: profile, job: job, lexicon: Fixtures.lexicon()))
 
-        #expect(result.matchedSkills == ["swiftui"])
-        #expect(!result.matchedSkills.contains("swift"))
+        #expect(result.matchedSkills.map(\.id) == ["swiftui"])
+        #expect(!result.matchedSkills.map(\.id).contains("swift"))
     }
 
     @Test func synonymsAndChineseAliasesResolveToCanonicalSkills() throws {
@@ -68,7 +68,7 @@ struct MatchingEngineTests {
 
         let result = try #require(engine.evaluate(profile: profile, job: job, lexicon: Fixtures.lexicon()))
 
-        #expect(result.matchedSkills == ["swiftui", "objective-c"])
+        #expect(result.matchedSkills.map(\.id) == ["swiftui", "objective-c"])
         #expect(result.missingSkills.isEmpty)
     }
 
@@ -108,8 +108,8 @@ struct MatchingEngineTests {
 
         let result = try #require(engine.evaluate(profile: profile, job: job, lexicon: Fixtures.lexicon()))
 
-        #expect(result.matchedSkills == ["swiftui", "uikit"])
-        #expect(result.missingSkills == ["objective-c", "combine"])
+        #expect(result.matchedSkills.map(\.id) == ["swiftui", "uikit"])
+        #expect(result.missingSkills.map(\.id) == ["objective-c", "combine"])
     }
 
     @Test func htmlIsStrippedBeforeSkillScanningIncludingScriptBodies() throws {
@@ -124,8 +124,8 @@ struct MatchingEngineTests {
 
         let result = try #require(engine.evaluate(profile: profile, job: job, lexicon: Fixtures.lexicon()))
 
-        #expect(result.matchedSkills == ["swiftui"])
-        #expect(result.missingSkills == ["combine"])
+        #expect(result.matchedSkills.map(\.id) == ["swiftui"])
+        #expect(result.missingSkills.map(\.id) == ["combine"])
         #expect(!result.evidence.contains { $0.skillID == "swift" })
         #expect(result.evidence.allSatisfy { !$0.matchedAlias.contains("<") })
     }
@@ -149,7 +149,7 @@ struct MatchingEngineTests {
         let onceResult = try #require(engine.evaluate(profile: profile, job: once, lexicon: Fixtures.lexicon()))
         let repeatedResult = try #require(engine.evaluate(profile: profile, job: repeated, lexicon: Fixtures.lexicon()))
 
-        #expect(onceResult.matchedSkills == ["swift"])
+        #expect(onceResult.matchedSkills.map(\.id) == ["swift"])
         #expect(repeatedResult == onceResult)
     }
 
@@ -203,7 +203,7 @@ struct MatchingEngineTests {
         let result = try #require(engine.evaluate(profile: profile, job: job, lexicon: Fixtures.lexicon()))
 
         #expect(result.matchedSkills.isEmpty)
-        #expect(result.missingSkills == ["objective-c", "combine"])
+        #expect(result.missingSkills.map(\.id) == ["objective-c", "combine"])
         #expect(result.components.skills == 0)
         #expect(result.confidence == .high)
     }
@@ -277,8 +277,8 @@ struct MatchingEngineTests {
         let second = try #require(engine.evaluate(profile: profile, job: job, lexicon: Fixtures.lexicon()))
 
         #expect(first == second)
-        #expect(first.matchedSkills == ["swift", "swiftui", "uikit"])
-        #expect(first.missingSkills == ["combine"])
+        #expect(first.matchedSkills.map(\.id) == ["swift", "swiftui", "uikit"])
+        #expect(first.missingSkills.map(\.id) == ["combine"])
     }
 
     @Test func eligibleScoreIsBoundedAndEqualsTheComponentSum() throws {
@@ -631,15 +631,15 @@ struct MatchingEngineTests {
         #expect(first.components.direction == 20)
         #expect(first.components.location == 10)
         #expect(first.components.jobType == 10)
-        #expect(Set(first.matchedSkills).isSuperset(of: ["swift", "swiftui", "uikit", "combine"]))
-        #expect(first.missingSkills.contains("core-data"))
+        #expect(Set(first.matchedSkills.map(\.id)).isSuperset(of: ["swift", "swiftui", "uikit", "combine"]))
+        #expect(first.missingSkills.map(\.id).contains("core-data"))
 
-        let dictionaryIDs = lexicon.skillDictionary.skills.map(\.id)
-        let matchedIndexes = first.matchedSkills.compactMap { dictionaryIDs.firstIndex(of: $0) }
+        let dictionaryIDs = lexicon.skillLexicon.skills.map(\.id)
+        let matchedIndexes = first.matchedSkills.map(\.id).compactMap { dictionaryIDs.firstIndex(of: $0) }
         #expect(matchedIndexes == matchedIndexes.sorted())
         #expect(
             first.matchedSkills.count + first.missingSkills.count
-                == Set(first.matchedSkills + first.missingSkills).count
+                == Set(first.matchedSkills.map(\.id) + first.missingSkills.map(\.id)).count
         )
     }
 
@@ -675,7 +675,7 @@ struct MatchingEngineTests {
     private enum Fixtures {
         static func lexicon() throws -> MatchingLexicon {
             try MatchingLexiconLoader.makeLexicon(
-                skillDictionaryData: Data(skillJSON.utf8),
+                skillLexiconData: Data(skillJSON.utf8),
                 roleDirectionData: Data(directionJSON.utf8),
                 locationData: Data(locationJSON.utf8)
             )

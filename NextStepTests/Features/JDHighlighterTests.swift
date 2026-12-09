@@ -88,15 +88,11 @@ struct JDHighlighterTests {
         #expect(segments == [JDHighlightSegment(text: "Build great products.", kind: nil)])
     }
 
-    @Test func aliasesForSkillIDsIncludeTheCanonicalNameAndAliases() {
-        let dictionary = SkillDictionary(skills: [
-            Skill(id: "swift", name: "Swift", aliases: ["swift"], category: "语言"),
-            Skill(id: "swiftui", name: "SwiftUI", aliases: ["swiftui"], category: "UI"),
-        ])
+    @Test func aliasesForSkillsIncludeTheCanonicalNameAndAliases() {
+        let skills = [
+            Skill(id: "swift", name: "Swift", aliases: ["swift", "swiftui"], category: "语言"),
+        ]
 
-        #expect(
-            JDHighlighter.aliases(for: ["swiftui", "missing"], dictionary: dictionary)
-                == ["SwiftUI", "missing"]
-        )
+        #expect(JDHighlighter.aliases(for: skills) == ["Swift", "swiftui"])
     }
 }

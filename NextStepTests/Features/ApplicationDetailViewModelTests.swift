@@ -86,7 +86,7 @@ struct ApplicationDetailViewModelTests {
     private func makeViewModel(
         fake: FakeApplicationRepository,
         application: Application? = nil,
-        matchProvider: (any MatchProviding)? = nil
+        matchProvider: any MatchProviding = FakeMatchProvider()
     ) -> ApplicationDetailViewModel {
         if let application {
             fake.storedApplications[application.id] = application
@@ -685,9 +685,8 @@ struct ApplicationDetailViewModelTests {
         let provider = FakeMatchProvider()
         let result = MatchFixtures.result(
             score: 82,
-            band: .strong,
-            matchedSkills: ["swift"],
-            missingSkills: ["combine"]
+            matchedSkills: MatchFixtures.skills(["swift"]),
+            missingSkills: MatchFixtures.skills(["combine"])
         )
         provider.results = [posting.identityKey: result]
         let viewModel = makeViewModel(
@@ -700,7 +699,7 @@ struct ApplicationDetailViewModelTests {
 
         #expect(viewModel.matchAvailability == .ready)
         #expect(viewModel.matchResult == result)
-        #expect(provider.evaluateJobCalls.map(\.id) == [posting.id])
+        #expect(provider.evaluateJobsCalls.map { $0.map(\.id) } == [[posting.id]])
     }
 
     @Test func profileIncompleteHidesTheSummaryButKeepsTheApplicationLoaded() {
@@ -708,7 +707,7 @@ struct ApplicationDetailViewModelTests {
         let application = makeApplication(status: .applied, jobPosting: posting)
         let fake = FakeApplicationRepository()
         let provider = FakeMatchProvider()
-        provider.results = [:]
+        provider.evaluation = MatchEvaluation(availability: .profileIncomplete, results: [:])
         let viewModel = makeViewModel(
             fake: fake,
             application: application,
@@ -722,10 +721,14 @@ struct ApplicationDetailViewModelTests {
         #expect(viewModel.matchResult == nil)
     }
 
-    @Test func aMissingProviderShowsMatchUnavailable() {
+    @Test func aProviderReportingUnavailableShowsMatchUnavailable() {
         let posting = makePosting()
         let application = makeApplication(status: .applied, jobPosting: posting)
-        let viewModel = makeViewModel(fake: FakeApplicationRepository(), application: application)
+        let viewModel = makeViewModel(
+            fake: FakeApplicationRepository(),
+            application: application,
+            matchProvider: FakeMatchProvider()
+        )
 
         viewModel.load()
 
@@ -744,15 +747,15 @@ struct ApplicationDetailViewModelTests {
 
         viewModel.load()
 
-        #expect(provider.evaluateJobCalls.isEmpty)
+        #expect(provider.evaluateJobsCalls.isEmpty)
         #expect(viewModel.matchResult == nil)
     }
 
-    @Test func aProviderFailureDegradesToUnavailableWithoutBlockingTheApplication() {
+    @Test func aProviderReportingUnavailableDoesNotBlockTheApplication() {
         let posting = makePosting()
         let application = makeApplication(status: .applied, jobPosting: posting)
         let provider = FakeMatchProvider()
-        provider.evaluateError = RepositoryError.unavailable
+        provider.evaluation = MatchEvaluation(availability: .unavailable, results: [:])
         let viewModel = makeViewModel(
             fake: FakeApplicationRepository(),
             application: application,
@@ -779,6 +782,6 @@ struct ApplicationDetailViewModelTests {
         viewModel.load()
         viewModel.refresh()
 
-        #expect(provider.evaluateJobCalls.count == 2)
+        #expect(provider.evaluateJobsCalls.count == 2)
     }
 }

@@ -5,28 +5,29 @@ import Testing
 @Suite("MatchCardPresenter")
 @MainActor
 struct MatchCardPresenterTests {
-    private let dictionary = SkillDictionary(skills: [
-        Skill(id: "swift", name: "Swift", aliases: ["swift"], category: "语言"),
-        Skill(id: "swiftui", name: "SwiftUI", aliases: ["swiftui"], category: "UI"),
-        Skill(id: "uikit", name: "UIKit", aliases: ["uikit"], category: "UI"),
-        Skill(id: "git", name: "Git", aliases: ["git"], category: "工具"),
-        Skill(id: "combine", name: "Combine", aliases: ["combine"], category: "并发"),
-        Skill(id: "swiftdata", name: "SwiftData", aliases: ["swiftdata"], category: "数据"),
-    ])
+    private let swift = Skill(id: "swift", name: "Swift", aliases: ["swift"], category: "语言")
+    private let swiftUI = Skill(id: "swiftui", name: "SwiftUI", aliases: ["swiftui"], category: "UI")
+    private let uiKit = Skill(id: "uikit", name: "UIKit", aliases: ["uikit"], category: "UI")
+    private let git = Skill(id: "git", name: "Git", aliases: ["git"], category: "工具")
+    private let combine = Skill(id: "combine", name: "Combine", aliases: ["combine"], category: "并发")
+    private let swiftData = Skill(
+        id: "swiftdata",
+        name: "SwiftData",
+        aliases: ["swiftdata"],
+        category: "数据"
+    )
 
     @Test func readyEligibleShowsScoreBandCountAndLimitedTags() {
         let match = MatchFixtures.result(
             score: 90,
-            band: .strong,
-            matchedSkills: ["swift", "swiftui", "uikit", "git"],
-            missingSkills: ["combine", "swiftdata"],
+            matchedSkills: [swift, swiftUI, uiKit, git],
+            missingSkills: [combine, swiftData],
             reason: "匹配 4/6 项技能；缺少 Combine、SwiftData。"
         )
 
         let presentation = MatchCardPresenter.eligible(
             match: match,
-            availability: .ready,
-            dictionary: dictionary
+            availability: .ready
         )
 
         #expect(presentation.scoreText == "90")
@@ -46,15 +47,13 @@ struct MatchCardPresenterTests {
     @Test func lowConfidenceAddsAStarAndAFlag() {
         let match = MatchFixtures.result(
             score: 70,
-            band: .medium,
-            matchedSkills: ["swift"],
+            matchedSkills: [swift],
             confidence: .low
         )
 
         let presentation = MatchCardPresenter.eligible(
             match: match,
-            availability: .ready,
-            dictionary: dictionary
+            availability: .ready
         )
 
         #expect(presentation.scoreText == "70*")
@@ -64,15 +63,13 @@ struct MatchCardPresenterTests {
     @Test func extraMissingSkillsAreCountedSeparately() {
         let match = MatchFixtures.result(
             score: 60,
-            band: .medium,
-            matchedSkills: ["swift"],
-            missingSkills: ["swiftui", "uikit", "combine", "swiftdata"]
+            matchedSkills: [swift],
+            missingSkills: [swiftUI, uiKit, combine, swiftData]
         )
 
         let presentation = MatchCardPresenter.eligible(
             match: match,
-            availability: .ready,
-            dictionary: dictionary
+            availability: .ready
         )
 
         #expect(presentation.missingTags.count == 2)
@@ -80,27 +77,10 @@ struct MatchCardPresenterTests {
         #expect(presentation.extraMatchedCount == 0)
     }
 
-    @Test func unknownSkillIDsFallBackToTheirRawID() {
-        let match = MatchFixtures.result(
-            score: 50,
-            band: .medium,
-            matchedSkills: ["unknown-skill"]
-        )
-
-        let presentation = MatchCardPresenter.eligible(
-            match: match,
-            availability: .ready,
-            dictionary: dictionary
-        )
-
-        #expect(presentation.matchedTags.map(\.name) == ["unknown-skill"])
-    }
-
     @Test func profileIncompleteOmitsTheScoreAndShowsTheGateMessage() {
         let presentation = MatchCardPresenter.eligible(
             match: nil,
-            availability: .profileIncomplete,
-            dictionary: dictionary
+            availability: .profileIncomplete
         )
 
         #expect(presentation.scoreText == nil)
@@ -115,8 +95,7 @@ struct MatchCardPresenterTests {
     @Test func unavailableOmitsTheScoreAndShowsTheUnavailableMessage() {
         let presentation = MatchCardPresenter.eligible(
             match: nil,
-            availability: .unavailable,
-            dictionary: dictionary
+            availability: .unavailable
         )
 
         #expect(presentation.scoreText == nil)
@@ -127,9 +106,8 @@ struct MatchCardPresenterTests {
         let job = MatchFixtures.job(identityKey: "manual:a", intakeMethod: .manual)
         let match = MatchFixtures.result(
             score: nil,
-            band: nil,
-            matchedSkills: ["swift", "git"],
-            missingSkills: ["swiftui", "uikit", "combine", "swiftdata"],
+            matchedSkills: [swift, git],
+            missingSkills: [swiftUI, uiKit, combine, swiftData],
             eligibility: .ineligible(reason: .notInternship)
         )
 

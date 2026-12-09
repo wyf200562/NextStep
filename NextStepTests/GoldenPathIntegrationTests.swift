@@ -110,7 +110,9 @@ struct GoldenPathIntegrationTests {
             jobID = job.id
 
             // The profile gate blocks matching until the profile is complete.
-            #expect(try matchService.evaluate(job: job) == nil)
+            let blocked = matchService.evaluate(jobs: [job])
+            #expect(blocked.availability == .profileIncomplete)
+            #expect(blocked.results.isEmpty)
 
             let profile = try profileRepository.fetchOrCreateProfile()
             profile.skills = ["Swift", "SwiftUI", "UIKit", "Git"]
@@ -119,7 +121,8 @@ struct GoldenPathIntegrationTests {
             profile.timeZoneIdentifier = "Asia/Shanghai"
             try profileRepository.save(profile)
 
-            let match = try #require(try matchService.evaluate(job: job))
+            let evaluation = matchService.evaluate(jobs: [job])
+            let match = try #require(evaluation.results[job.identityKey])
             let score = try #require(match.score)
             #expect(match.eligibility == .eligible)
             #expect((0...100).contains(score))

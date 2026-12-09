@@ -30,16 +30,16 @@ enum MatchFixtures {
         )
     }
 
+    /// A result whose band always agrees with its score.
     static func result(
         score: Int? = 80,
-        band: MatchBand? = .strong,
-        matchedSkills: [SkillID] = [],
-        missingSkills: [SkillID] = [],
+        matchedSkills: [Skill] = [],
+        missingSkills: [Skill] = [],
         components: MatchComponents = MatchComponents(
-            skills: 50,
-            direction: 20,
-            location: 10,
-            jobType: 10
+            skills: 0,
+            direction: 0,
+            location: 0,
+            jobType: 0
         ),
         eligibility: Eligibility = .eligible,
         confidence: Confidence = .high,
@@ -47,7 +47,7 @@ enum MatchFixtures {
     ) -> MatchResult {
         MatchResult(
             score: score,
-            band: band,
+            band: band(for: score),
             matchedSkills: matchedSkills,
             missingSkills: missingSkills,
             components: components,
@@ -56,5 +56,16 @@ enum MatchFixtures {
             reason: reason,
             evidence: []
         )
+    }
+
+    static func skills(_ ids: [SkillID]) -> [Skill] {
+        ids.map { Skill(id: $0, name: $0, aliases: [], category: "测试") }
+    }
+
+    private static func band(for score: Int?) -> MatchBand? {
+        guard let score else { return nil }
+        if score >= 75 { return .strong }
+        if score >= 50 { return .medium }
+        return .low
     }
 }
