@@ -68,7 +68,7 @@ final class DiscoverViewModel {
 
     var visibleJobs: [JobPosting] {
         guard onlyInternships else { return jobs }
-        return jobs.filter { verdicts[$0.identityKey]?.isInternship == true }
+        return jobs.filter { verdicts.isInternship($0) }
     }
 
     var groupedJobs: DiscoverJobGroups {
@@ -104,7 +104,7 @@ final class DiscoverViewModel {
 
     var remotiveInternshipCount: Int {
         jobs.filter {
-            $0.intakeMethod == .remotive && verdicts[$0.identityKey]?.isInternship == true
+            $0.intakeMethod == .remotive && verdicts.isInternship($0)
         }.count
     }
 

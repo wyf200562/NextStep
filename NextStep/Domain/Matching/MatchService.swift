@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-/// The thin matching seam used by Discover, JobDetail, ApplicationDetail, and Profile.
+/// Local implementation of `MatchProviding` used by Discover, JobDetail, ApplicationDetail, and Profile.
 ///
 /// Reads the single `UserProfile`, enforces the profile gate, and delegates to the pure
 /// `MatchingEngine`. A missing lexicon or an unreadable profile degrades to `.unavailable` instead
@@ -71,9 +71,7 @@ final class MatchService: MatchProviding {
     func profileGateStatus(skills: [String], targetRoles: [String]) -> ProfileGateStatus? {
         guard let lexicon else { return nil }
 
-        let resolvableIDs = Set(
-            skills.compactMap { lexicon.skillLexicon.skill(named: $0)?.id }
-        )
+        let resolvableIDs = engine.resolvableSkillIDs(for: skills, in: lexicon.skillLexicon)
         let remaining = max(0, MatchingEngine.minimumResolvableSkills - resolvableIDs.count)
         let hasTargetRole = targetRoles.contains { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         return ProfileGateStatus(

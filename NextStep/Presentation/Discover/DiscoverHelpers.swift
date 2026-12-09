@@ -32,7 +32,7 @@ enum DiscoverJobGrouping {
         onlyInternships: Bool
     ) -> DiscoverJobGroups {
         let visibleJobs = onlyInternships
-            ? jobs.filter { verdicts[$0.identityKey]?.isInternship == true }
+            ? jobs.filter { verdicts.isInternship($0) }
             : jobs
 
         var items: [DiscoverJobItem] = []

@@ -22,13 +22,13 @@ nonisolated struct MatchingEngine: Sendable {
     private static let unknownJobTypeScore = 5
     private static let nonInternshipJobTypeScore = 0
 
-    @MainActor
-    func resolveProfile(_ profile: UserProfile, dictionary: SkillLexicon) -> ResolvedProfile? {
+    /// The profile gate's skill half: the distinct lexicon skills named in `skills`.
+    func resolvableSkillIDs(for skills: [String], in lexicon: SkillLexicon) -> Set<SkillID> {
         var skillIDs: Set<SkillID> = []
-        for rawName in profile.skills {
+        for rawName in skills {
             let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !name.isEmpty else { continue }
-            if let skill = dictionary.skill(named: name) {
+            if let skill = lexicon.skill(named: name) {
                 skillIDs.insert(skill.id)
             } else {
                 AppLogger.matching.debug(
@@ -36,6 +36,12 @@ nonisolated struct MatchingEngine: Sendable {
                 )
             }
         }
+        return skillIDs
+    }
+
+    @MainActor
+    func resolveProfile(_ profile: UserProfile, dictionary: SkillLexicon) -> ResolvedProfile? {
+        let skillIDs = resolvableSkillIDs(for: profile.skills, in: dictionary)
 
         let targetRoles = profile.targetRoles
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
