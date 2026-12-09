@@ -149,7 +149,7 @@ JobSource（Remotive / 手动粘贴 / 未来 URL）
 1. Discover 先读本地缓存，再按 6 小时 TTL 与滚动 24 小时最多 4 次、两次至少间隔 60 秒的配额刷新 Remotive（来源：NextStep/Presentation/Discover/DiscoverViewModel.swift:45；NextStep/Data/Throttling/RefreshLedger.swift:11-13）。
 2. 刷新失败时按是否有缓存分成琥珀色非阻塞提示与全屏阻塞提示；无缓存时提供重试与粘贴 JD 兜底（来源：docs/design/ingestion.md；NextStep/Presentation/Discover/DiscoverView.swift）。
 3. 列表按 eligibility 分组展示；可切换「只看实习」，该过滤只影响展示（来源：NextStep/Presentation/Discover/DiscoverViewModel.swift）。
-4. 粘贴 JD 是独立来源，不消耗 Remotive 配额；标题含 intern / 实习时自动识别为实习（来源：docs/design/ingestion.md；NextStep/Data/Sources/ManualJobSource.swift）。
+4. 粘贴 JD 是独立来源，不消耗 Remotive 配额（来源：docs/design/ingestion.md；NextStep/Data/Sources/ManualJobSource.swift）。
 
 ### 匹配与导入申请
 

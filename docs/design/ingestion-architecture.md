@@ -203,7 +203,7 @@ flowchart LR
     Norm --> Draft["JobPostingDraft"]
 ```
 
-- `identityKey = remotive:<id>`；`externalJobID = String(id)`；描述经 `HTMLTextNormalizer`；`jobType` 原样小写。
+- `identityKey = remotive:<id>`；`externalJobID = String(id)`；描述经 `HTMLTextNormalizer`；`jobType` 经 `JobType.parsing` 归入类型（归不进的丢弃）。
 - 缺 `description` 按空串；坏日期置 nil；`url` / `company_logo_url` 非 http(s) 绝对地址置 nil；未知字段、`total-job-count`、`00-warning` 忽略或仅日志。
 - 200 + 0 条与 200 + 12 条都算成功，不当作错误。
 
@@ -226,7 +226,7 @@ flowchart TB
 ```
 
 - 手动导入**不写 `RefreshLedger`**，不消耗 Remotive 配额。
-- 未选岗位类型且标题含 `intern` / `实习` → 保存为 `internship`；标签 trim、去空、按首次出现去重。
+- 岗位类型只存表单明说的值，留空即无类型；标签 trim、去空、按首次去重。
 - 校验分两层：ViewModel 做内联提示，`ManualJobSource` 是最终防线；链接必须是带 host 的 http(s) 地址（`WebURL.isValid`），入口对无 scheme 的输入补全 `https://`（补全后的 host 必须含点）。
 - 保存成功后直接进入岗位详情，从那里匹配并导入申请；返回 Discover 时 `onAppear` 重读缓存。
 
@@ -311,7 +311,7 @@ Data 层抛 typed error，ViewModel 经 `JobSourceError.message(for:fallback:)` 
 | Data | `SwiftDataJobRepository` | 协议实现；唯一持久化写入口；节流编排与 upsert |
 | Data | `RemotiveJobSource` | 网络请求、HTTP/错误映射；不解耦持久化 |
 | Data | `RemotiveJobDTO` | 容错解码、字段归一化、日期解析、草稿组装 |
-| Data | `ManualJobSource` | 表单输入校验、归一化、实习推断、标签去重 |
+| Data | `ManualJobSource` | 表单输入校验、归一化、标签去重 |
 | Data | `RefreshLedger` | 分源配额 / 间隔 / 成功时间，UserDefaults 持久化 |
 | Data | `ModelContainerFactory` / `SchemaV1` | 单容器、版本化 schema、迁移计划 |
 | Presentation | `DiscoverViewModel` | 缓存状态、刷新循环、派生分组、离线提示决策 |

@@ -68,8 +68,7 @@ Presentation/
 │   ├── CommonComponents.swift         跨屏视图：状态徽章、分数胶囊、技能流
 │   ├── ApplicationPresentation.swift  申请节点、节点文案、列表筛选
 │   ├── MatchPresentation.swift        匹配可用性、分档着色、卡片文案
-│   ├── DateFormatting.swift           日期文案（申请、看板）
-│   └── JobTypeOption.swift            岗位类型选项
+│   └── DateFormatting.swift           日期文案（申请、看板）
 ├── Discover/                          一个功能一个目录
 │   ├── DiscoverView.swift             ┐
 │   ├── DiscoverViewModel.swift        │ 发现屏这一套

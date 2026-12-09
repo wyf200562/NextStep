@@ -61,7 +61,7 @@ protocol JobSource {
 - DTO 容错：缺 `id` / `title` / `company_name` 的条目跳过；缺 `description` 按空串；坏日期置 nil；`url` / `company_logo_url` 非 http(s) 绝对地址置 nil；未知字段、`total-job-count`、`00-warning` 忽略或仅日志。
 - 200 + 0 条与 200 + 12 条都算成功，不当作错误。
 - HTTP 映射：429 → `.rateLimited`；其他非 2xx → `.server(code)`；超时 → `.timedOut`；网络不可用 → `.offline`；解码失败 → `.decoding`；取消 → `CancellationError`（UI 不提示）。
-- 映射：`identityKey = remotive:<id>`、`externalJobID = String(id)`、描述经 `HTMLTextNormalizer`、`jobType` 原样小写。
+- 映射：`identityKey = remotive:<id>`、`externalJobID = String(id)`、描述经 `HTMLTextNormalizer`、`jobType` 经 `JobType.parsing` 归入类型（归不进的丢弃）。
 
 ## 缓存与离线
 
@@ -78,7 +78,7 @@ protocol JobSource {
 
 - 字段：标题*、公司*、JD 正文*、地点、链接、岗位类型、标签。
 - 校验在 ViewModel（内联中文提示）和 `ManualJobSource`（最终防线）各做一次；链接必须是带 host 的 http(s) 地址。
-- 未选岗位类型且标题含 `intern` / `实习` → 保存为 `internship`。
+- 岗位类型只存表单明说的值，留空即无类型。
 - 标签 trim、去空、按首次出现去重。
 - `identityKey = manual:<uuid>`，不消耗 Remotive 配额、不写 ledger。
 - 保存成功后直接 push 同一个 `JobDetailView`，从那里匹配并导入申请；返回 Discover 时重读缓存。
