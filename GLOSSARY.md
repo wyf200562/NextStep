@@ -18,6 +18,10 @@ _Avoid_: 用 JD 指代整个岗位发布
 JobPosting 进入本机的渠道：Remotive API 或手动粘贴；未来可扩展 URL 导入。
 _Avoid_: source, fetchedMethod（易与 HTTP 请求方法混淆）
 
+**JobType（岗位类型）**:
+岗位发布的雇佣类型词汇，全库唯一一份：实习、全职、合同、自由职业、兼职。来源原文与存量数据读入时经统一解析归入其一，归不进的按无类型处理、原样展示。「标题像实习」的判定属于分组判定，发生在匹配评估里；摄入与表单只表达明说的类型。
+_Avoid_: 用字符串字面量比对岗位类型；把标题推断出的实习写成存储值
+
 **JobIdentityKey（岗位身份键）**:
 JobPosting 的稳定身份字符串，由获取方式与外部 ID（或本地 UUID）组成，如 `remotive:12345`；用于刷新时 upsert 去重，不同于本机主键 `id`。
 _Avoid_: dedupeKey（偏实现）, externalKey（手动录入并不 external）
