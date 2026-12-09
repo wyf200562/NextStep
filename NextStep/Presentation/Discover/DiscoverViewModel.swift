@@ -37,7 +37,7 @@ final class DiscoverViewModel {
 
     private let jobRepository: any JobRepository
     private let dateProvider: any DateProvider
-    private let matchProvider: (any MatchProviding)?
+    private let matchProvider: any MatchProviding
 
     private(set) var cacheState: LoadState<[JobPosting]> = .idle
     var onlyInternships = false
@@ -52,12 +52,12 @@ final class DiscoverViewModel {
     private(set) var lastRefreshSummary: String?
 
     private var matches: [String: MatchResult] = [:]
-    private var fallbackEligibility: [String: Eligibility] = [:]
+    private var verdicts: [String: JobVerdict] = [:]
 
     init(
         jobRepository: any JobRepository,
         dateProvider: any DateProvider,
-        matchProvider: (any MatchProviding)? = nil
+        matchProvider: any MatchProviding
     ) {
         self.jobRepository = jobRepository
         self.dateProvider = dateProvider
@@ -68,14 +68,14 @@ final class DiscoverViewModel {
 
     var visibleJobs: [JobPosting] {
         guard onlyInternships else { return jobs }
-        return jobs.filter { $0.jobTypeRaw?.lowercased() == "internship" }
+        return jobs.filter { verdicts[$0.identityKey]?.isInternship == true }
     }
 
     var groupedJobs: DiscoverJobGroups {
         DiscoverJobGrouping.make(
             jobs: jobs,
             matches: matches,
-            fallbackEligibility: fallbackEligibility,
+            verdicts: verdicts,
             availability: matchAvailability,
             onlyInternships: onlyInternships
         )
@@ -104,7 +104,7 @@ final class DiscoverViewModel {
 
     var remotiveInternshipCount: Int {
         jobs.filter {
-            $0.intakeMethod == .remotive && $0.jobTypeRaw?.lowercased() == "internship"
+            $0.intakeMethod == .remotive && verdicts[$0.identityKey]?.isInternship == true
         }.count
     }
 
@@ -251,7 +251,7 @@ final class DiscoverViewModel {
         } catch {
             cacheState = .failed(error)
             matches = [:]
-            fallbackEligibility = [:]
+            verdicts = [:]
             matchAvailability = .unavailable
             AppLogger.ui.error(
                 "Failed to load cached jobs: \(error.localizedDescription, privacy: .public)"
@@ -261,45 +261,10 @@ final class DiscoverViewModel {
 
     private func refreshMatches() {
         let cachedJobs = jobs
-        guard !cachedJobs.isEmpty else {
-            matches = [:]
-            fallbackEligibility = [:]
-            matchAvailability = .ready
-            return
-        }
-        guard let matchProvider else {
-            matches = [:]
-            fallbackEligibility = [:]
-            matchAvailability = .unavailable
-            return
-        }
-
-        do {
-            let results = try matchProvider.evaluate(jobs: cachedJobs)
-            matches = results
-            if results.isEmpty {
-                // An empty dictionary with cached jobs means the profile gate is unmet.
-                matchAvailability = .profileIncomplete
-                do {
-                    fallbackEligibility = try matchProvider.eligibility(jobs: cachedJobs)
-                } catch {
-                    fallbackEligibility = [:]
-                    AppLogger.matching.error(
-                        "Failed to evaluate gate-independent eligibility: \(error.localizedDescription, privacy: .public)"
-                    )
-                }
-            } else {
-                matchAvailability = .ready
-                fallbackEligibility = [:]
-            }
-        } catch {
-            matches = [:]
-            fallbackEligibility = [:]
-            matchAvailability = .unavailable
-            AppLogger.matching.error(
-                "Failed to evaluate cached jobs: \(error.localizedDescription, privacy: .public)"
-            )
-        }
+        let evaluation = matchProvider.evaluate(jobs: cachedJobs)
+        matches = evaluation.results
+        matchAvailability = evaluation.availability
+        verdicts = matchProvider.eligibility(jobs: cachedJobs)
     }
 
     /// Maps typed data-layer failures to the Chinese copy from spec §11; never shows raw errors.

@@ -37,7 +37,7 @@ README.md 面向首次接触项目的人，重点是产品功能、截图、运�
 | 日志 | os.Logger | 按层分 category，全仓库无 `print` | NextStep/Core/AppLogger.swift；docs/design/architecture.md |
 | 状态管理 | `@Query` + `@Observable @MainActor` ViewModel | 只读页面不加 ViewModel，有异步/表单的页面才用 VM；无第三方状态库 | docs/adr/0004-presentation-boundaries.md；docs/design/architecture.md |
 | 数据来源 | URLSession + 自写 DTO 解码 | 只访问 Remotive 公共 API，无 SDK、无鉴权；`URLSession` 与 `JSONDecoder` 均注入或直接使用，便于测试替换 | NextStep/Data/Sources/RemotiveJobSource.swift:16,52 |
-| 规则数据 | 本地 JSON 词典 | 技能、方向、地点三份 JSON 随包分发 | NextStep/Resources/SkillDictionary.json 等 |
+| 规则数据 | 本地 JSON 词典 | 技能、方向、地点三份 JSON 随包分发 | NextStep/Resources/SkillLexicon.json 等 |
 | 第三方依赖 | 零 | 无 SPM 包、无 CocoaPods、无二进制依赖 | README.md；docs/adr/0001-single-target-layered-folders.md |
 | 工程形态 | 单 app target + 分层目录 | 不拆 SPM 模块，层间边界靠约定与 review | docs/adr/0001-single-target-layered-folders.md |
 
@@ -63,7 +63,7 @@ README.md 面向首次接触项目的人，重点是产品功能、截图、运�
 | `NextStep/Domain` | 5 个 `@Model`、七态状态机、匹配引擎、岗位来源与仓库协议 | `Domain/Models/Application.swift`、`Domain/ApplicationStateMachine.swift`、`Domain/Matching/MatchingEngine.swift` |
 | `NextStep/Data` | SwiftData 仓库、Remotive / 手动来源、DTO、词典加载、刷新账本、容器工厂 | `Data/Repositories/SwiftDataJobRepository.swift`、`Data/Sources/RemotiveJobSource.swift` |
 | `NextStep/Core` | 无业务依赖的基础设施：加载状态、日期、HTML 归一化、URL 校验、日志 | `Core/LoadState.swift`、`Core/DateProvider.swift`、`Core/AppLogger.swift` |
-| `NextStep/Resources` | 技能、方向、地点三份 JSON 词典 | `Resources/SkillDictionary.json`、`RoleDirectionLexicon.json`、`LocationLexicon.json` |
+| `NextStep/Resources` | 技能、方向、地点三份 JSON 词典 | `Resources/SkillLexicon.json`、`RoleDirectionLexicon.json`、`LocationLexicon.json` |
 | `NextStepTests` | 单一测试 target，通过 `@testable import NextStep` 访问 internal 类型 | `NextStepTests/GoldenPathIntegrationTests.swift` |
 
 按当前工作区统计，`NextStep/` 下约有 107 个 Swift 文件、1.08 万行；`NextStepTests/` 约有 45 个 Swift 文件、1.03 万行（来源：本次调研对仓库文件的 `find` / `wc -l` 统计，不属于文档既有结论）。

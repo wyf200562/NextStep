@@ -14,34 +14,34 @@ nonisolated enum MatchingLexiconError: Error, Equatable {
 /// The loader is injectable with a `Bundle` or explicit URLs so tests stay hermetic. A loading
 /// failure surfaces as a typed error; the composition root turns it into "matching unavailable".
 nonisolated struct MatchingLexiconLoader: Sendable {
-    let skillDictionaryURL: URL?
+    let skillLexiconURL: URL?
     let roleDirectionURL: URL?
     let locationURL: URL?
 
     init(
         bundle: Bundle = .main,
-        skillDictionaryResource: String = "SkillDictionary",
+        skillLexiconResource: String = "SkillLexicon",
         roleDirectionResource: String = "RoleDirectionLexicon",
         locationResource: String = "LocationLexicon"
     ) {
-        self.skillDictionaryURL = Self.resourceURL(named: skillDictionaryResource, in: bundle)
+        self.skillLexiconURL = Self.resourceURL(named: skillLexiconResource, in: bundle)
         self.roleDirectionURL = Self.resourceURL(named: roleDirectionResource, in: bundle)
         self.locationURL = Self.resourceURL(named: locationResource, in: bundle)
     }
 
-    init(skillDictionaryURL: URL?, roleDirectionURL: URL?, locationURL: URL?) {
-        self.skillDictionaryURL = skillDictionaryURL
+    init(skillLexiconURL: URL?, roleDirectionURL: URL?, locationURL: URL?) {
+        self.skillLexiconURL = skillLexiconURL
         self.roleDirectionURL = roleDirectionURL
         self.locationURL = locationURL
     }
 
     /// Loads all three dictionaries from the injected URLs.
     func load() throws -> MatchingLexicon {
-        let skillDictionaryData = try Self.data(at: skillDictionaryURL, resource: "SkillDictionary")
+        let skillLexiconData = try Self.data(at: skillLexiconURL, resource: "SkillLexicon")
         let roleDirectionData = try Self.data(at: roleDirectionURL, resource: "RoleDirectionLexicon")
         let locationData = try Self.data(at: locationURL, resource: "LocationLexicon")
         return try Self.makeLexicon(
-            skillDictionaryData: skillDictionaryData,
+            skillLexiconData: skillLexiconData,
             roleDirectionData: roleDirectionData,
             locationData: locationData
         )
@@ -49,12 +49,12 @@ nonisolated struct MatchingLexiconLoader: Sendable {
 
     /// Builds the full lexicon from in-memory data without touching the file system.
     static func makeLexicon(
-        skillDictionaryData: Data,
+        skillLexiconData: Data,
         roleDirectionData: Data,
         locationData: Data
     ) throws -> MatchingLexicon {
         MatchingLexicon(
-            skillDictionary: try makeSkillDictionary(from: skillDictionaryData),
+            skillLexicon: try makeSkillLexicon(from: skillLexiconData),
             roleDirectionLexicon: try makeRoleDirectionLexicon(from: roleDirectionData),
             locationLexicon: try makeLocationLexicon(from: locationData)
         )
@@ -62,8 +62,8 @@ nonisolated struct MatchingLexiconLoader: Sendable {
 
     // MARK: - Skills
 
-    static func makeSkillDictionary(from data: Data) throws -> SkillDictionary {
-        let resource = "SkillDictionary"
+    static func makeSkillLexicon(from data: Data) throws -> SkillLexicon {
+        let resource = "SkillLexicon"
         let records: [SkillRecord] = try decode([SkillRecord].self, from: data, resource: resource)
 
         var skills: [Skill] = []
@@ -95,7 +95,7 @@ nonisolated struct MatchingLexiconLoader: Sendable {
                 )
             )
         }
-        return SkillDictionary(skills: skills)
+        return SkillLexicon(skills: skills)
     }
 
     // MARK: - Role directions

@@ -21,7 +21,7 @@ nonisolated struct SkillAlias: Sendable, Equatable {
 /// Aliases are normalized and deduplicated by dictionary order: the first skill that claims an
 /// alias keeps it. `aliasesInScanOrder` is sorted longest-first so Chinese longest-substring
 /// matching and multi-word English aliases win over their prefixes.
-nonisolated struct SkillDictionary: Sendable, Equatable {
+nonisolated struct SkillLexicon: Sendable, Equatable {
     let skills: [Skill]
     let aliasesInScanOrder: [SkillAlias]
 

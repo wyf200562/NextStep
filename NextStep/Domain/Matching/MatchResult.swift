@@ -32,11 +32,17 @@ nonisolated enum Confidence: String, CaseIterable, Sendable {
 }
 
 /// The four scoring components. `total` is derived and never persisted.
+///
+/// An engine implementation detail: the protocol promises that a score is explainable, not that
+/// these dimensions and weights survive a future scoring strategy.
 nonisolated struct MatchComponents: Sendable, Equatable {
     let skills: Int
     let direction: Int
     let location: Int
     let jobType: Int
+
+    /// Upper bounds for each component; display code reads these instead of hard-coding weights.
+    static let maxima = MatchComponents(skills: 60, direction: 20, location: 10, jobType: 10)
 
     var total: Int { skills + direction + location + jobType }
 }
@@ -74,13 +80,18 @@ nonisolated struct SkillEvidence: Sendable, Equatable, Hashable {
 }
 
 /// A derived, never-persisted explanation of how a posting matches the user profile.
+///
+/// Promised fields: `eligibility`, `score`, `band`, `matchedSkills`, `missingSkills`, `reason`.
+/// `components`, `confidence`, and `evidence` describe the current engine and may change when the
+/// scoring strategy changes.
 nonisolated struct MatchResult: Sendable, Equatable {
     /// `nil` for ineligible postings.
     let score: Int?
     /// `nil` when the profile gate is unmet or the posting is ineligible.
     let band: MatchBand?
-    let matchedSkills: [SkillID]
-    let missingSkills: [SkillID]
+    /// Skills carry their canonical names and aliases so display code never re-reads the lexicon.
+    let matchedSkills: [Skill]
+    let missingSkills: [Skill]
     let components: MatchComponents
     let eligibility: Eligibility
     let confidence: Confidence

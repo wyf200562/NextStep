@@ -7,6 +7,7 @@ import os
 final class ProfileViewModel {
     private let repository: any UserProfileRepository
     private let lexicon: MatchingLexicon?
+    private let matchProvider: any MatchProviding
     private let dateProvider: any DateProvider
 
     var draft: ProfileDraft
@@ -20,10 +21,12 @@ final class ProfileViewModel {
     init(
         repository: any UserProfileRepository,
         lexicon: MatchingLexicon?,
+        matchProvider: any MatchProviding,
         dateProvider: any DateProvider = SystemDateProvider()
     ) {
         self.repository = repository
         self.lexicon = lexicon
+        self.matchProvider = matchProvider
         self.dateProvider = dateProvider
         self.draft = ProfileDraft()
         self.savedDraft = ProfileDraft()
@@ -46,22 +49,27 @@ final class ProfileViewModel {
     }
 
     var allSkills: [Skill]? {
-        lexicon?.skillDictionary.skills
+        lexicon?.skillLexicon.skills
     }
 
     // MARK: - Matching gate hints
 
     /// No hint without a lexicon — the picker already shows the unavailable message instead.
     var skillGateHint: String? {
-        guard lexicon != nil else { return nil }
-        let remaining = max(0, MatchingEngine.minimumResolvableSkills - resolvableSkillCount)
-        guard remaining > 0 else { return nil }
-        return "再选 \(remaining) 个技能后才会计算匹配"
+        guard let status = gateStatus, status.remainingResolvableSkills > 0 else { return nil }
+        return "再选 \(status.remainingResolvableSkills) 个技能后才会计算匹配"
     }
 
     var targetRoleGateHint: String? {
-        let hasTargetRole = draft.targetRoles.contains { TagList.normalized($0) != nil }
-        return hasTargetRole ? nil : "填写目标方向后才会计算匹配"
+        guard let status = gateStatus else { return nil }
+        return status.hasTargetRole ? nil : "填写目标方向后才会计算匹配"
+    }
+
+    private var gateStatus: ProfileGateStatus? {
+        matchProvider.profileGateStatus(
+            skills: draft.skills,
+            targetRoles: draft.targetRoles
+        )
     }
 
     // MARK: - Free-text tags
@@ -84,26 +92,18 @@ final class ProfileViewModel {
 
     // MARK: - Skills
 
-    private var skillDictionary: SkillDictionary? {
-        lexicon?.skillDictionary
-    }
-
     var selectedSkillCount: Int {
         draft.skills.count
     }
 
-    var resolvableSkillCount: Int {
-        resolvedSkillIDs.count
-    }
-
     private var resolvedSkillIDs: Set<SkillID> {
-        guard let skillDictionary else { return [] }
-        return Set(draft.skills.compactMap { skillDictionary.skill(named: $0)?.id })
+        guard let lexicon else { return [] }
+        return Set(draft.skills.compactMap { lexicon.skillLexicon.skill(named: $0)?.id })
     }
 
     @discardableResult
     func addSkill(named rawName: String) -> Bool {
-        guard let skillDictionary, let skill = skillDictionary.skill(named: rawName) else {
+        guard let lexicon, let skill = lexicon.skillLexicon.skill(named: rawName) else {
             return false
         }
         guard !resolvedSkillIDs.contains(skill.id) else { return false }
@@ -112,9 +112,9 @@ final class ProfileViewModel {
     }
 
     func toggleSkill(_ skill: Skill) {
-        guard let skillDictionary else { return }
+        guard let lexicon else { return }
         if let index = draft.skills.firstIndex(where: {
-            skillDictionary.skill(named: $0)?.id == skill.id
+            lexicon.skillLexicon.skill(named: $0)?.id == skill.id
         }) {
             draft.skills.remove(at: index)
         } else {
@@ -127,11 +127,11 @@ final class ProfileViewModel {
     }
 
     func removeSkill(named rawName: String) {
-        guard let skillDictionary, let skill = skillDictionary.skill(named: rawName) else {
+        guard let lexicon, let skill = lexicon.skillLexicon.skill(named: rawName) else {
             draft.skills.removeAll { $0 == rawName }
             return
         }
-        draft.skills.removeAll { skillDictionary.skill(named: $0)?.id == skill.id }
+        draft.skills.removeAll { lexicon.skillLexicon.skill(named: $0)?.id == skill.id }
     }
 
     func load() {
@@ -234,14 +234,14 @@ final class ProfileViewModel {
     }
 
     private func canonicalSkills(from rawSkills: [String]) -> [String] {
-        guard let skillDictionary else { return rawSkills }
+        guard let lexicon else { return rawSkills }
 
         var seen: Set<SkillID> = []
         var result: [String] = []
         for rawName in rawSkills {
             let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !name.isEmpty else { continue }
-            guard let skill = skillDictionary.skill(named: name) else {
+            guard let skill = lexicon.skillLexicon.skill(named: name) else {
                 AppLogger.matching.debug(
                     "Unknown profile skill '\(name, privacy: .public)' ignored"
                 )

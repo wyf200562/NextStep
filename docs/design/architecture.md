@@ -29,7 +29,7 @@ flowchart LR
 - `ModelContainer` / `mainContext`；
 - `SwiftDataApplicationRepository`、`SwiftDataUserProfileRepository`、`SwiftDataJobRepository`；
 - `JobSourceFactory`（Remotive + 手动粘贴）、`RefreshLedger`；
-- `MatchingLexicon` / `MatchService`（词典加载失败时为 nil，匹配与技能选择降级）；
+- `MatchingLexicon`（Optional，仅技能选择器消费）/ `MatchService`（恒在；词典加载失败时 lexicon 为 nil，服务自报 `.unavailable`）；
 - `AppRouter`（跨 tab 导航，不是 ViewModel）。
 
 容器创建只发生一次；若本地 store 打不开，`AppRootView` 显示阻塞式中文错误页 + 重试，Debug 构建还可从「关于」清空数据后重启。

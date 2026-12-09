@@ -14,7 +14,7 @@ final class JobDetailViewModel {
     private let jobRepository: any JobRepository
     private let applicationRepository: any ApplicationRepository
     private let jobID: UUID
-    private let matchProvider: (any MatchProviding)?
+    private let matchProvider: any MatchProviding
 
     private(set) var state: LoadState<JobPosting> = .idle
     private(set) var importAction: ImportAction = .importNew
@@ -29,7 +29,7 @@ final class JobDetailViewModel {
         jobRepository: any JobRepository,
         applicationRepository: any ApplicationRepository,
         jobID: UUID,
-        matchProvider: (any MatchProviding)? = nil
+        matchProvider: any MatchProviding
     ) {
         self.jobRepository = jobRepository
         self.applicationRepository = applicationRepository
@@ -139,24 +139,9 @@ final class JobDetailViewModel {
     }
 
     private func evaluateMatch(for posting: JobPosting) {
-        guard let matchProvider else {
-            clearMatch()
-            return
-        }
-        do {
-            if let result = try matchProvider.evaluate(job: posting) {
-                matchResult = result
-                matchAvailability = .ready
-            } else {
-                matchResult = nil
-                matchAvailability = .profileIncomplete
-            }
-        } catch {
-            clearMatch()
-            AppLogger.matching.error(
-                "Failed to evaluate a job for the detail screen: \(error.localizedDescription, privacy: .public)"
-            )
-        }
+        let evaluation = matchProvider.evaluate(jobs: [posting])
+        matchAvailability = evaluation.availability
+        matchResult = evaluation.results[posting.identityKey]
     }
 
     private func clearMatch() {

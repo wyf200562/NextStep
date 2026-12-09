@@ -97,7 +97,8 @@ struct SkillPickerView: View {
     return SkillPickerView(
         viewModel: ProfileViewModel(
             repository: container.userProfileRepository,
-            lexicon: try? MatchingLexiconLoader().load()
+            lexicon: container.matchingLexicon,
+            matchProvider: container.matchProvider
         )
     )
     .modelContainer(container.modelContainer)

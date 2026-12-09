@@ -20,8 +20,8 @@ final class AppContainer {
     let jobSourceFactory: JobSourceFactory
     let refreshLedger: RefreshLedger
 
-    /// The matching service, or nil when the bundled lexicon fails to load.
-    var matchProvider: (any MatchProviding)?
+    /// The matching service; it reports `.unavailable` itself when the bundled lexicon failed.
+    let matchProvider: any MatchProviding
 
     /// The loaded matching lexicon shared by `MatchService` and the 我的 skill picker.
     /// `nil` means matching and skill selection degrade to unavailable.
@@ -71,21 +71,14 @@ final class AppContainer {
         } catch {
             lexicon = nil
             AppLogger.matching.error(
-                "Matching lexicon unavailable; matching and skill selection disabled: \(String(describing: error), privacy: .public)"
+                "Matching lexicon unavailable; matching will report unavailable: \(String(describing: error), privacy: .public)"
             )
         }
         self.matchingLexicon = lexicon
-
-        if let matchProvider {
-            self.matchProvider = matchProvider
-        } else if let lexicon {
-            self.matchProvider = MatchService(
-                profileRepository: resolvedProfileRepository,
-                lexicon: lexicon
-            )
-        } else {
-            self.matchProvider = nil
-        }
+        self.matchProvider = matchProvider ?? MatchService(
+            profileRepository: resolvedProfileRepository,
+            lexicon: lexicon
+        )
     }
 
     /// Debug-only: returns the store to a first-launch state and clears the refresh ledger.

@@ -11,11 +11,19 @@ nonisolated struct ResolvedProfile: Sendable, Equatable {
 /// Entry points are `@MainActor` only because they read `@Model` stored properties, which the macro
 /// isolates to the main actor; the computation itself is pure and synchronous.
 nonisolated struct MatchingEngine: Sendable {
-    // The profile gate lives here so both `MatchService` and direct callers share one rule.
+    // The profile gate lives here so `MatchService` and direct callers share one rule.
     static let minimumResolvableSkills = 3
 
+    private static let partialDirectionScore = 15
+    private static let unknownDirectionScore = 10
+    private static let unknownLocationScore = 5
+    private static let missingLocationScore = 0
+    private static let internshipJobTypeScore = 10
+    private static let unknownJobTypeScore = 5
+    private static let nonInternshipJobTypeScore = 0
+
     @MainActor
-    func resolveProfile(_ profile: UserProfile, dictionary: SkillDictionary) -> ResolvedProfile? {
+    func resolveProfile(_ profile: UserProfile, dictionary: SkillLexicon) -> ResolvedProfile? {
         var skillIDs: Set<SkillID> = []
         for rawName in profile.skills {
             let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -53,7 +61,7 @@ nonisolated struct MatchingEngine: Sendable {
         job: JobPosting,
         lexicon: MatchingLexicon
     ) -> MatchResult? {
-        guard let resolved = resolveProfile(profile, dictionary: lexicon.skillDictionary) else {
+        guard let resolved = resolveProfile(profile, dictionary: lexicon.skillLexicon) else {
             return nil
         }
         return evaluate(profile: resolved, job: job, lexicon: lexicon)
@@ -73,17 +81,22 @@ nonisolated struct MatchingEngine: Sendable {
             title: title,
             tags: tags,
             description: description,
-            dictionary: lexicon.skillDictionary
+            dictionary: lexicon.skillLexicon
         )
-        let requiredSkills = scan.requiredSkillIDs
-        let matchedSkills = requiredSkills.filter { profile.skillIDs.contains($0) }
-        let missingSkills = requiredSkills.filter { !profile.skillIDs.contains($0) }
+        let requiredSkillIDs = scan.requiredSkillIDs
+        let matchedSkillIDs = requiredSkillIDs.filter { profile.skillIDs.contains($0) }
+        let missingSkillIDs = requiredSkillIDs.filter { !profile.skillIDs.contains($0) }
+        let matchedSkills = matchedSkillIDs.map { skill(for: $0, in: lexicon.skillLexicon) }
+        let missingSkills = missingSkillIDs.map { skill(for: $0, in: lexicon.skillLexicon) }
 
         let hasDescription = !description.isEmpty
-        let lowConfidence = !hasDescription || requiredSkills.isEmpty
-        let baseSkillScore = requiredSkills.isEmpty
+        let lowConfidence = !hasDescription || requiredSkillIDs.isEmpty
+        let baseSkillScore = requiredSkillIDs.isEmpty
             ? 0
-            : Int((60.0 * Double(matchedSkills.count) / Double(requiredSkills.count)).rounded())
+            : Int(
+                (Double(MatchComponents.maxima.skills) * Double(matchedSkillIDs.count)
+                    / Double(requiredSkillIDs.count)).rounded()
+            )
         let skillScore = lowConfidence
             ? Int((Double(baseSkillScore) * 0.5).rounded())
             : baseSkillScore
@@ -120,10 +133,9 @@ nonisolated struct MatchingEngine: Sendable {
         let score = isEligible ? components.total : nil
         let band = isEligible ? Self.band(for: components.total) : nil
         let reason = makeReason(
-            matchedSkills: matchedSkills,
-            requiredSkills: requiredSkills,
+            matchedSkillCount: matchedSkillIDs.count,
+            requiredSkillCount: requiredSkillIDs.count,
             missingSkills: missingSkills,
-            dictionary: lexicon.skillDictionary,
             location: locationEvaluation,
             jobType: jobTypeEvaluation,
             eligibility: eligibility,
@@ -143,27 +155,38 @@ nonisolated struct MatchingEngine: Sendable {
         )
     }
 
-    /// No profile gate, no skill scan — grouping still needs a verdict when the profile is incomplete.
+    /// No profile gate and no skill scan. A missing profile or lexicon degrades to the job-type and
+    /// title rule only; location is passed rather than guessed.
     @MainActor
     func eligibility(
-        profile: UserProfile,
+        profile: UserProfile?,
         job: JobPosting,
-        lexicon: MatchingLexicon
-    ) -> Eligibility {
-        let preferredLocations = profile.preferredLocations
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-        let location = evaluateLocation(
-            preferredLocations: preferredLocations,
-            timeZoneIdentifier: profile.timeZoneIdentifier,
-            jobLocation: job.location,
-            lexicon: lexicon.locationLexicon
-        )
+        lexicon: MatchingLexicon?
+    ) -> JobVerdict {
         let jobType = evaluateJobType(
             jobType: job.jobTypeRaw,
             title: MatchingTextNormalizer.normalize(job.title)
         )
-        return eligibility(jobType: jobType, location: location)
+
+        let location: LocationEvaluation
+        if let profile, let lexicon {
+            let preferredLocations = profile.preferredLocations
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }
+            location = evaluateLocation(
+                preferredLocations: preferredLocations,
+                timeZoneIdentifier: profile.timeZoneIdentifier,
+                jobLocation: job.location,
+                lexicon: lexicon.locationLexicon
+            )
+        } else {
+            location = LocationEvaluation(component: Self.unknownLocationScore, outcome: .unknown)
+        }
+
+        return JobVerdict(
+            eligibility: eligibility(jobType: jobType, location: location),
+            isInternship: jobType.outcome == .internship
+        )
     }
 
     // MARK: - Skill scanning
@@ -183,7 +206,7 @@ nonisolated struct MatchingEngine: Sendable {
         title: String,
         tags: String,
         description: String,
-        dictionary: SkillDictionary
+        dictionary: SkillLexicon
     ) -> SkillScanResult {
         let fields: [(SkillMatchField, String)] = [
             (.title, title),
@@ -278,10 +301,14 @@ nonisolated struct MatchingEngine: Sendable {
         let fallbackHitsTitleTags = targetFallbackMatches(fallbackRoles, in: titleTagsText)
         let fallbackHitsDescription = targetFallbackMatches(fallbackRoles, in: description)
 
-        if familyHitsTitleTags || fallbackHitsTitleTags { return 20 }
-        if familyHitsDescription || fallbackHitsDescription { return 15 }
+        if familyHitsTitleTags || fallbackHitsTitleTags {
+            return MatchComponents.maxima.direction
+        }
+        if familyHitsDescription || fallbackHitsDescription {
+            return Self.partialDirectionScore
+        }
         if !titleTagDirections.isEmpty { return 0 }
-        return 10
+        return Self.unknownDirectionScore
     }
 
     private func targetFallbackMatches(_ roles: [String], in text: String) -> Bool {
@@ -331,14 +358,14 @@ nonisolated struct MatchingEngine: Sendable {
     ) -> LocationEvaluation {
         let normalizedLocation = MatchingTextNormalizer.normalize(jobLocation ?? "")
         guard !normalizedLocation.isEmpty else {
-            return LocationEvaluation(component: 5, outcome: .unknown)
+            return LocationEvaluation(component: Self.unknownLocationScore, outcome: .unknown)
         }
 
         let remoteID = LocationLexicon.remoteRegionID
         let allJobRegions = lexicon.regionIDs(in: normalizedLocation)
         let jobRegions = allJobRegions.subtracting([remoteID])
         if allJobRegions.contains(remoteID), jobRegions.isEmpty {
-            return LocationEvaluation(component: 10, outcome: .remote)
+            return LocationEvaluation(component: MatchComponents.maxima.location, outcome: .remote)
         }
 
         var keywords: [String] = []
@@ -358,7 +385,7 @@ nonisolated struct MatchingEngine: Sendable {
         keywords = keywords.filter { seenKeywords.insert($0).inserted }
 
         guard !keywords.isEmpty else {
-            return LocationEvaluation(component: 5, outcome: .unknown)
+            return LocationEvaluation(component: Self.unknownLocationScore, outcome: .unknown)
         }
 
         var userRegions: Set<String> = []
@@ -371,22 +398,28 @@ nonisolated struct MatchingEngine: Sendable {
             let keywordRegions = lexicon.regionIDs(in: keyword)
             if jobHasRegionRestriction, keywordRegions.contains(remoteID) { continue }
             if MatchingTextNormalizer.containsAlias(keyword, in: normalizedLocation) {
-                return LocationEvaluation(component: 10, outcome: .matched)
+                return LocationEvaluation(
+                    component: MatchComponents.maxima.location,
+                    outcome: .matched
+                )
             }
         }
 
         guard !jobRegions.isEmpty else {
-            return LocationEvaluation(component: 5, outcome: .unknown)
+            return LocationEvaluation(component: Self.unknownLocationScore, outcome: .unknown)
         }
 
         for jobRegion in jobRegions {
             for userRegion in userRegions where lexicon.related(jobRegion, userRegion) {
-                return LocationEvaluation(component: 10, outcome: .matched)
+                return LocationEvaluation(component: MatchComponents.maxima.location, outcome: .matched)
             }
         }
 
         let names = lexicon.regions.filter { jobRegions.contains($0.id) }.map(\.name)
-        return LocationEvaluation(component: 0, outcome: .mismatch(regionNames: names))
+        return LocationEvaluation(
+            component: Self.missingLocationScore,
+            outcome: .mismatch(regionNames: names)
+        )
     }
 
     // MARK: - Job type
@@ -405,7 +438,9 @@ nonisolated struct MatchingEngine: Sendable {
     private func evaluateJobType(jobType: String?, title: String) -> JobTypeEvaluation {
         if let jobType = JobType.parsing(jobType) {
             return JobTypeEvaluation(
-                component: jobType == .internship ? 10 : 0,
+                component: jobType == .internship
+                    ? Self.internshipJobTypeScore
+                    : Self.nonInternshipJobTypeScore,
                 outcome: jobType == .internship
                     ? .internship
                     : .nonInternship(label: jobType.displayName)
@@ -413,9 +448,9 @@ nonisolated struct MatchingEngine: Sendable {
         }
 
         if titleIndicatesInternship(title) {
-            return JobTypeEvaluation(component: 10, outcome: .internship)
+            return JobTypeEvaluation(component: Self.internshipJobTypeScore, outcome: .internship)
         }
-        return JobTypeEvaluation(component: 5, outcome: .unknown)
+        return JobTypeEvaluation(component: Self.unknownJobTypeScore, outcome: .unknown)
     }
 
     private func titleIndicatesInternship(_ normalizedTitle: String) -> Bool {
@@ -437,35 +472,40 @@ nonisolated struct MatchingEngine: Sendable {
         return .eligible
     }
 
+    private static let strongBandThreshold = 75
+    private static let mediumBandThreshold = 50
+
     private static func band(for score: Int) -> MatchBand {
-        if score >= 75 { return .strong }
-        if score >= 50 { return .medium }
+        if score >= strongBandThreshold { return .strong }
+        if score >= mediumBandThreshold { return .medium }
         return .low
     }
 
+    private func skill(for id: SkillID, in lexicon: SkillLexicon) -> Skill {
+        lexicon.skill(id: id) ?? Skill(id: id, name: id, aliases: [], category: "")
+    }
+
     private func makeReason(
-        matchedSkills: [SkillID],
-        requiredSkills: [SkillID],
-        missingSkills: [SkillID],
-        dictionary: SkillDictionary,
+        matchedSkillCount: Int,
+        requiredSkillCount: Int,
+        missingSkills: [Skill],
         location: LocationEvaluation,
         jobType: JobTypeEvaluation,
         eligibility: Eligibility,
         confidence: Confidence
     ) -> String {
         let skillSummary: String
-        if requiredSkills.isEmpty {
+        if requiredSkillCount == 0 {
             skillSummary = "未识别到技能"
         } else {
-            skillSummary = "匹配 \(matchedSkills.count)/\(requiredSkills.count) 项技能"
+            skillSummary = "匹配 \(matchedSkillCount)/\(requiredSkillCount) 项技能"
         }
 
         switch eligibility {
         case .eligible:
             var parts: [String] = [skillSummary]
             if !missingSkills.isEmpty {
-                let names = missingSkills.compactMap { dictionary.skill(id: $0)?.name }
-                parts.append("缺少 \(names.joined(separator: "、"))")
+                parts.append("缺少 \(missingSkills.map(\.name).joined(separator: "、"))")
             }
             parts.append("\(locationPhrase(location.outcome))，\(jobTypePhrase(jobType.outcome))")
             if confidence == .low { parts.append("低置信度") }
