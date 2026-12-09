@@ -71,8 +71,10 @@ nonisolated struct RoleDirectionLexicon: Sendable, Equatable {
         guard !normalized.isEmpty else { return [] }
 
         var result: Set<String> = []
-        for entry in aliasesInScanOrder where WordBoundarySearch.contains(entry.alias, in: normalized, ignoringCase: false) {
-            result.insert(entry.directionID)
+        for entry in aliasesInScanOrder {
+            if WordBoundarySearch.contains(entry.alias, in: normalized, ignoringCase: false) {
+                result.insert(entry.directionID)
+            }
         }
         return result
     }
