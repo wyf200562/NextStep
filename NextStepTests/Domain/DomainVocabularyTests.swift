@@ -57,6 +57,16 @@ struct DomainVocabularyTests {
         #expect(JobType.parsing(nil) == nil)
     }
 
+    @Test func jobTypeParsingFoldsWidthCaseAndDashVariants() {
+        #expect(JobType.parsing("FULL-TIME") == .fullTime)
+        #expect(JobType.parsing("  Full   Time  ") == .fullTime)
+        #expect(JobType.parsing("full–time") == .fullTime)
+        #expect(JobType.parsing("full—time") == .fullTime)
+        #expect(JobType.parsing("ＦＵＬＬ＿ＴＩＭＥ") == .fullTime)
+        #expect(JobType.parsing("part－time") == .partTime)
+        #expect(JobType.parsing("intern\t ship") == nil)
+    }
+
     @Test func interviewFormatAndResultUseStableRawValuesAndChineseDisplayNames() {
         #expect(InterviewFormat.allCases.map(\.rawValue) == ["phone", "video", "onsite", "other"])
         #expect(InterviewFormat.allCases.map(\.displayName) == ["电话", "视频", "现场", "其他"])

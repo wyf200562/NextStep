@@ -26,9 +26,7 @@ nonisolated enum JobType: String, CaseIterable, Identifiable, Sendable {
     /// Parses stored values, source payloads, and legacy spellings; unrecognized strings become nil.
     static func parsing(_ raw: String?) -> JobType? {
         guard let raw else { return nil }
-        let key = raw
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .lowercased()
+        let key = TextNormalizer.normalize(raw)
             .components(separatedBy: CharacterSet(charactersIn: "- ").union(.whitespacesAndNewlines))
             .filter { !$0.isEmpty }
             .joined(separator: "_")
