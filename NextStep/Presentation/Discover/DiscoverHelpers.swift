@@ -65,7 +65,7 @@ enum DiscoverJobGrouping {
     /// Only the job-type rule can be evaluated without the lexicon; location mismatches require a
     /// `MatchResult` (or the provider's gate-independent eligibility map).
     static func storedJobTypeEligibility(for job: JobPosting) -> Eligibility {
-        let normalizedType = MatchingTextNormalizer.normalize(job.jobType ?? "")
+        let normalizedType = TextNormalizer.normalize(job.jobType ?? "")
             .replacingOccurrences(of: "-", with: "_")
             .replacingOccurrences(of: " ", with: "_")
 
@@ -81,9 +81,9 @@ enum DiscoverJobGrouping {
             break
         }
 
-        let normalizedTitle = MatchingTextNormalizer.normalize(job.title)
+        let normalizedTitle = TextNormalizer.normalize(job.title)
         for alias in ["intern", "interns", "internship", "internships", "实习"]
-        where MatchingTextNormalizer.containsAlias(alias, in: normalizedTitle) {
+        where WordBoundarySearch.contains(alias, in: normalizedTitle) {
             return .eligible
         }
         return .eligible

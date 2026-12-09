@@ -90,7 +90,7 @@ nonisolated struct MatchingLexiconLoader: Sendable {
                 Skill(
                     id: id,
                     name: name,
-                    aliases: aliases.map(MatchingTextNormalizer.normalize).filter { !$0.isEmpty },
+                    aliases: aliases.map(TextNormalizer.normalize).filter { !$0.isEmpty },
                     category: category
                 )
             )
@@ -122,7 +122,7 @@ nonisolated struct MatchingLexiconLoader: Sendable {
                 DirectionFamily(
                     id: id,
                     name: name,
-                    aliases: aliases.map(MatchingTextNormalizer.normalize).filter { !$0.isEmpty }
+                    aliases: aliases.map(TextNormalizer.normalize).filter { !$0.isEmpty }
                 )
             )
         }
@@ -153,7 +153,7 @@ nonisolated struct MatchingLexiconLoader: Sendable {
                 LocationRegion(
                     id: id,
                     name: name,
-                    aliases: aliases.map(MatchingTextNormalizer.normalize).filter { !$0.isEmpty },
+                    aliases: aliases.map(TextNormalizer.normalize).filter { !$0.isEmpty },
                     parentID: record.parent
                 )
             )
