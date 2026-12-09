@@ -22,6 +22,41 @@ struct DomainVocabularyTests {
         #expect(JobIntakeMethod.url.displayName == "链接导入")
     }
 
+    @Test func jobTypeUsesStableRawValuesAndChineseDisplayNames() {
+        #expect(JobType.allCases.map(\.rawValue) == [
+            "internship", "full_time", "contract", "freelance", "part_time",
+        ])
+        #expect(JobType.allCases.map(\.displayName) == [
+            "实习", "全职", "合同", "自由职业", "兼职",
+        ])
+    }
+
+    @Test func jobTypeParsingAcceptsCurrentAndLegacySpellings() {
+        #expect(JobType.parsing("internship") == .internship)
+        #expect(JobType.parsing("Intern") == .internship)
+        #expect(JobType.parsing(" 实习 ") == .internship)
+
+        #expect(JobType.parsing("full_time") == .fullTime)
+        #expect(JobType.parsing("full-time") == .fullTime)
+        #expect(JobType.parsing("fulltime") == .fullTime)
+        #expect(JobType.parsing("permanent") == .fullTime)
+        #expect(JobType.parsing("全职") == .fullTime)
+
+        #expect(JobType.parsing("contractor") == .contract)
+        #expect(JobType.parsing("合同") == .contract)
+        #expect(JobType.parsing("freelancer") == .freelance)
+        #expect(JobType.parsing("自由职业") == .freelance)
+
+        #expect(JobType.parsing("part_time") == .partTime)
+        #expect(JobType.parsing("part-time") == .partTime)
+        #expect(JobType.parsing("parttime") == .partTime)
+        #expect(JobType.parsing("兼职") == .partTime)
+
+        #expect(JobType.parsing("other") == nil)
+        #expect(JobType.parsing("") == nil)
+        #expect(JobType.parsing(nil) == nil)
+    }
+
     @Test func interviewFormatAndResultUseStableRawValuesAndChineseDisplayNames() {
         #expect(InterviewFormat.allCases.map(\.rawValue) == ["phone", "video", "onsite", "other"])
         #expect(InterviewFormat.allCases.map(\.displayName) == ["电话", "视频", "现场", "其他"])
