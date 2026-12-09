@@ -111,52 +111,15 @@ nonisolated enum JDHighlighter {
         kind: JDHighlightKind,
         in text: String
     ) -> [Candidate] {
-        guard !alias.isEmpty else { return [] }
-
-        var results: [Candidate] = []
-        var searchStart = text.startIndex
-        while searchStart < text.endIndex,
-              let range = text.range(
-                  of: alias,
-                  options: [.caseInsensitive],
-                  range: searchStart..<text.endIndex,
-                  locale: nil
-              ) {
-            if hasWordBoundaries(range: range, in: text) {
-                results.append(Candidate(
-                    range: range,
-                    kind: kind,
-                    alias: alias,
-                    length: text.distance(from: range.lowerBound, to: range.upperBound),
-                    offsetStart: text.distance(from: text.startIndex, to: range.lowerBound)
-                ))
-            }
-            searchStart = range.upperBound
+        WordBoundarySearch.occurrences(of: alias, in: text).map { range in
+            Candidate(
+                range: range,
+                kind: kind,
+                alias: alias,
+                length: text.distance(from: range.lowerBound, to: range.upperBound),
+                offsetStart: text.distance(from: text.startIndex, to: range.lowerBound)
+            )
         }
-        return results
-    }
-
-    /// The same boundary rule as `MatchingTextNormalizer`: an ASCII alphanumeric edge must not sit
-    /// next to another ASCII alphanumeric character.
-    private static func hasWordBoundaries(range: Range<String.Index>, in text: String) -> Bool {
-        guard range.lowerBound < range.upperBound else { return false }
-
-        let first = text[range.lowerBound]
-        let last = text[text.index(before: range.upperBound)]
-
-        if isASCIIAlphanumeric(first), range.lowerBound > text.startIndex {
-            let previous = text[text.index(before: range.lowerBound)]
-            if isASCIIAlphanumeric(previous) { return false }
-        }
-        if isASCIIAlphanumeric(last), range.upperBound < text.endIndex {
-            let next = text[range.upperBound]
-            if isASCIIAlphanumeric(next) { return false }
-        }
-        return true
-    }
-
-    private static func isASCIIAlphanumeric(_ character: Character) -> Bool {
-        character.isASCII && (character.isLetter || character.isNumber)
     }
 
     private static func append(_ segment: JDHighlightSegment, to segments: inout [JDHighlightSegment]) {
