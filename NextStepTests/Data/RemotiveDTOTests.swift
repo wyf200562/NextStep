@@ -74,7 +74,7 @@ struct RemotiveDTOTests {
         #expect(draft.descriptionPlainText == "Build with Swift & SwiftUI.")
         #expect(draft.jobURL == URL(string: "https://remotive.com/remote-jobs/software-dev/ios-intern-2091134"))
         #expect(draft.location == "Worldwide")
-        #expect(draft.jobType == "internship")
+        #expect(draft.jobType == .internship)
         #expect(draft.tags == ["Swift", "SwiftUI"])
         #expect(draft.publishedAt == utcDate(year: 2026, month: 11, day: 6, hour: 8, minute: 51, second: 1))
         #expect(draft.salary == "$30,000 - $40,000")
@@ -190,8 +190,19 @@ struct RemotiveDTOTests {
 
         #expect(response.drafts.count == 12)
         #expect(response.drafts.allSatisfy { $0.intakeMethod == .remotive })
+        #expect(response.drafts.allSatisfy { $0.jobType == .fullTime })
         #expect(response.drafts.first?.identityKey == "remotive:2091130")
         #expect(response.drafts.last?.identityKey == "remotive:2091141")
+    }
+
+    @Test func unrecognizedJobTypeKeepsItsSourceTextWithoutFailingTheDraft() throws {
+        let json = """
+        { "jobs": [ { "id": 1, "title": "iOS Engineer", "company_name": "Acme", "job_type": "  Shift_Lead  " } ] }
+        """
+        let draft = try #require(try decode(json).drafts.first)
+
+        #expect(draft.jobType == nil)
+        #expect(draft.unclassifiedJobTypeText == "shift_lead")
     }
 
     @Test func nonWebURLsBecomeNilInsteadOfInvalidDrafts() throws {

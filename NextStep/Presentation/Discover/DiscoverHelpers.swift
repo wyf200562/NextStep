@@ -5,7 +5,7 @@ struct DiscoverJobItem {
     let job: JobPosting
     /// `nil` when the profile gate is unmet or matching is unavailable.
     let match: MatchResult?
-    /// From `MatchResult` when present, otherwise the gate-independent fallback.
+    /// From the module's gate-independent verdict.
     let eligibility: Eligibility
 }
 
@@ -27,20 +27,23 @@ enum DiscoverJobGrouping {
     static func make(
         jobs: [JobPosting],
         matches: [String: MatchResult],
-        fallbackEligibility: [String: Eligibility],
+        verdicts: [String: JobVerdict],
         availability: MatchAvailability,
         onlyInternships: Bool
     ) -> DiscoverJobGroups {
-        let visibleJobs = onlyInternships ? jobs.filter(isInternship) : jobs
+        let visibleJobs = onlyInternships
+            ? jobs.filter { verdicts.isInternship($0) }
+            : jobs
 
         var items: [DiscoverJobItem] = []
         items.reserveCapacity(visibleJobs.count)
         for job in visibleJobs {
-            let match = matches[job.identityKey]
-            let eligibility = match?.eligibility
-                ?? fallbackEligibility[job.identityKey]
-                ?? storedJobTypeEligibility(for: job)
-            items.append(DiscoverJobItem(job: job, match: match, eligibility: eligibility))
+            guard let verdict = verdicts[job.identityKey] else { continue }
+            items.append(DiscoverJobItem(
+                job: job,
+                match: matches[job.identityKey],
+                eligibility: verdict.eligibility
+            ))
         }
 
         var eligible: [DiscoverJobItem] = []
@@ -58,35 +61,6 @@ enum DiscoverJobGrouping {
         ineligible.sort(by: ineligiblePrecedes)
 
         return DiscoverJobGroups(eligible: eligible, ineligible: ineligible)
-    }
-
-    /// Gate-independent eligibility for a posting when no match result is available.
-    ///
-    /// Only the job-type rule can be evaluated without the lexicon; location mismatches require a
-    /// `MatchResult` (or the provider's gate-independent eligibility map).
-    static func storedJobTypeEligibility(for job: JobPosting) -> Eligibility {
-        let normalizedType = MatchingTextNormalizer.normalize(job.jobType ?? "")
-            .replacingOccurrences(of: "-", with: "_")
-            .replacingOccurrences(of: " ", with: "_")
-
-        switch normalizedType {
-        case "internship", "intern", "实习":
-            return .eligible
-        case "full_time", "fulltime", "permanent", "全职",
-             "contract", "contractor", "合同",
-             "freelance", "freelancer", "自由职业",
-             "part_time", "parttime", "兼职":
-            return .ineligible(reason: .notInternship)
-        default:
-            break
-        }
-
-        let normalizedTitle = MatchingTextNormalizer.normalize(job.title)
-        for alias in ["intern", "interns", "internship", "internships", "实习"]
-        where MatchingTextNormalizer.containsAlias(alias, in: normalizedTitle) {
-            return .eligible
-        }
-        return .eligible
     }
 
     // MARK: - Ordering
@@ -127,9 +101,5 @@ enum DiscoverJobGrouping {
             return lhs.job.createdAt > rhs.job.createdAt
         }
         return lhs.job.identityKey < rhs.job.identityKey
-    }
-
-    private static func isInternship(_ job: JobPosting) -> Bool {
-        job.jobType?.lowercased() == "internship"
     }
 }

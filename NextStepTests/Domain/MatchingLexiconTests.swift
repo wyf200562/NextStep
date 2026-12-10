@@ -4,12 +4,24 @@ import Testing
 
 @Suite("Matching lexicon loading")
 struct MatchingLexiconTests {
-    private func skillDictionary(_ json: String) throws -> SkillDictionary {
-        try MatchingLexiconLoader.makeSkillDictionary(from: Data(json.utf8))
+    private func makeLexicon(
+        skills: String? = nil,
+        directions: String? = nil,
+        locations: String? = nil
+    ) throws -> MatchingLexicon {
+        try MatchingLexiconLoader.makeLexicon(
+            skillLexiconData: Data((skills ?? Self.minimalSkillJSON).utf8),
+            roleDirectionData: Data((directions ?? Self.minimalDirectionJSON).utf8),
+            locationData: Data((locations ?? Self.minimalLocationJSON).utf8)
+        )
+    }
+
+    private func skillLexicon(_ json: String) throws -> SkillLexicon {
+        try makeLexicon(skills: json).skillLexicon
     }
 
     @Test func decodesSkillsInFileOrderWithNormalizedAliasesAndCategories() throws {
-        let dictionary = try skillDictionary(
+        let dictionary = try skillLexicon(
             """
             [
               {"id":"swift","name":"Swift","aliases":["Swift","ＳＷＩＦＴ语言"],"category":"语言"},
@@ -37,7 +49,7 @@ struct MatchingLexiconTests {
         let data = try JSONSerialization.data(withJSONObject: [record])
 
         #expect(throws: MatchingLexiconError.self) {
-            _ = try MatchingLexiconLoader.makeSkillDictionary(from: data)
+            _ = try makeLexicon(skills: String(decoding: data, as: UTF8.self))
         }
     }
 
@@ -47,7 +59,7 @@ struct MatchingLexiconTests {
         """
 
         #expect(throws: MatchingLexiconError.self) {
-            _ = try skillDictionary(json)
+            _ = try skillLexicon(json)
         }
     }
 
@@ -59,8 +71,8 @@ struct MatchingLexiconTests {
         ]
         """
 
-        #expect(throws: MatchingLexiconError.duplicateID(resource: "SkillDictionary", id: "swift")) {
-            _ = try skillDictionary(json)
+        #expect(throws: MatchingLexiconError.duplicateID(resource: "SkillLexicon", id: "swift")) {
+            _ = try skillLexicon(json)
         }
     }
 
@@ -72,7 +84,7 @@ struct MatchingLexiconTests {
         ]
         """
 
-        let dictionary = try skillDictionary(json)
+        let dictionary = try skillLexicon(json)
 
         #expect(dictionary.skillID(forAlias: "shared") == "first")
         #expect(dictionary.skillID(forAlias: "SHARED") == "first")
@@ -93,7 +105,7 @@ struct MatchingLexiconTests {
         ]
         """
 
-        let dictionary = try skillDictionary(json)
+        let dictionary = try skillLexicon(json)
 
         #expect(dictionary.skills.count == 1)
         #expect(dictionary.skill(named: "Swift")?.id == "swift")
@@ -101,12 +113,12 @@ struct MatchingLexiconTests {
 
     @Test func malformedJSONFailsLoad() {
         #expect(throws: MatchingLexiconError.self) {
-            _ = try skillDictionary("{not-json")
+            _ = try skillLexicon("{not-json")
         }
     }
 
     @Test func canonicalNamesResolveCaseInsensitivelyWhileAliasesRemainScanOnly() throws {
-        let dictionary = try skillDictionary(
+        let dictionary = try skillLexicon(
             """
             [{"id":"swift","name":"Swift","aliases":["swift语言"],"category":"语言"}]
             """
@@ -118,10 +130,10 @@ struct MatchingLexiconTests {
     }
 
     @Test func englishAliasesRespectWordBoundariesAtTheDictionarySeam() {
-        #expect(MatchingTextNormalizer.containsAlias("swift", in: "swift intern"))
-        #expect(!MatchingTextNormalizer.containsAlias("swift", in: "swiftui intern"))
-        #expect(MatchingTextNormalizer.containsAlias("oc", in: "熟悉 oc 语言"))
-        #expect(!MatchingTextNormalizer.containsAlias("oc", in: "block chain"))
+        #expect(WordBoundarySearch.contains("swift", in: "swift intern", ignoringCase: false))
+        #expect(!WordBoundarySearch.contains("swift", in: "swiftui intern", ignoringCase: false))
+        #expect(WordBoundarySearch.contains("oc", in: "熟悉 oc 语言", ignoringCase: false))
+        #expect(!WordBoundarySearch.contains("oc", in: "block chain", ignoringCase: false))
     }
 
     // MARK: - Role directions
@@ -134,7 +146,7 @@ struct MatchingLexiconTests {
         ]
         """
 
-        let lexicon = try MatchingLexiconLoader.makeRoleDirectionLexicon(from: Data(json.utf8))
+        let lexicon = try makeLexicon(directions: json).roleDirectionLexicon
 
         #expect(lexicon.directions.map(\.id) == ["ios", "backend"])
         #expect(lexicon.directions[0].aliases == ["ios", "移动端"])
@@ -151,7 +163,7 @@ struct MatchingLexiconTests {
         """
 
         #expect(throws: MatchingLexiconError.duplicateID(resource: "RoleDirectionLexicon", id: "ios")) {
-            _ = try MatchingLexiconLoader.makeRoleDirectionLexicon(from: Data(json.utf8))
+            _ = try makeLexicon(directions: json)
         }
     }
 
@@ -162,7 +174,7 @@ struct MatchingLexiconTests {
         let data = try JSONSerialization.data(withJSONObject: [record])
 
         #expect(throws: MatchingLexiconError.self) {
-            _ = try MatchingLexiconLoader.makeRoleDirectionLexicon(from: data)
+            _ = try makeLexicon(directions: String(decoding: data, as: UTF8.self))
         }
     }
 
@@ -174,7 +186,7 @@ struct MatchingLexiconTests {
         ]
         """
 
-        let lexicon = try MatchingLexiconLoader.makeRoleDirectionLexicon(from: Data(json.utf8))
+        let lexicon = try makeLexicon(directions: json).roleDirectionLexicon
 
         #expect(lexicon.directionID(forTargetRole: "Mobile 开发") == "ios")
     }
@@ -190,7 +202,7 @@ struct MatchingLexiconTests {
         ]
         """
 
-        let lexicon = try MatchingLexiconLoader.makeLocationLexicon(from: Data(json.utf8))
+        let lexicon = try makeLexicon(locations: json).locationLexicon
 
         #expect(lexicon.regions.map(\.id) == ["asia", "china", "remote"])
         #expect(lexicon.region(id: "china")?.parentID == "asia")
@@ -204,7 +216,7 @@ struct MatchingLexiconTests {
         [{"id":"atlantis","name":"Atlantis","aliases":["atlantis"],"parent":"missing"}]
         """
 
-        let lexicon = try MatchingLexiconLoader.makeLocationLexicon(from: Data(json.utf8))
+        let lexicon = try makeLexicon(locations: json).locationLexicon
 
         #expect(lexicon.region(id: "atlantis")?.parentID == nil)
     }
@@ -218,7 +230,7 @@ struct MatchingLexiconTests {
         """
 
         #expect(throws: MatchingLexiconError.duplicateID(resource: "LocationLexicon", id: "china")) {
-            _ = try MatchingLexiconLoader.makeLocationLexicon(from: Data(json.utf8))
+            _ = try makeLexicon(locations: json)
         }
     }
 
@@ -229,7 +241,7 @@ struct MatchingLexiconTests {
         let data = try JSONSerialization.data(withJSONObject: [record])
 
         #expect(throws: MatchingLexiconError.self) {
-            _ = try MatchingLexiconLoader.makeLocationLexicon(from: data)
+            _ = try makeLexicon(locations: String(decoding: data, as: UTF8.self))
         }
     }
 
@@ -249,25 +261,25 @@ struct MatchingLexiconTests {
         try Self.locationJSON.write(to: locationURL, atomically: true, encoding: .utf8)
 
         let loader = MatchingLexiconLoader(
-            skillDictionaryURL: skillURL,
+            skillLexiconURL: skillURL,
             roleDirectionURL: directionURL,
             locationURL: locationURL
         )
         let lexicon = try loader.load()
 
-        #expect(lexicon.skillDictionary.skills.map(\.id) == ["swift", "swiftui", "combine"])
+        #expect(lexicon.skillLexicon.skills.map(\.id) == ["swift", "swiftui", "combine"])
         #expect(lexicon.roleDirectionLexicon.direction(id: "ios") != nil)
         #expect(lexicon.locationLexicon.region(id: "china") != nil)
     }
 
     @Test func missingResourceFailsLoad() {
         let loader = MatchingLexiconLoader(
-            skillDictionaryURL: nil,
+            skillLexiconURL: nil,
             roleDirectionURL: nil,
             locationURL: nil
         )
 
-        #expect(throws: MatchingLexiconError.missingResource("SkillDictionary")) {
+        #expect(throws: MatchingLexiconError.missingResource("SkillLexicon")) {
             _ = try loader.load()
         }
     }
@@ -275,12 +287,12 @@ struct MatchingLexiconTests {
     @Test func unreadableResourceFailsLoad() {
         let missing = URL(fileURLWithPath: "/nonexistent/NextStep/skills.json")
         let loader = MatchingLexiconLoader(
-            skillDictionaryURL: missing,
+            skillLexiconURL: missing,
             roleDirectionURL: missing,
             locationURL: missing
         )
 
-        #expect(throws: MatchingLexiconError.unreadableResource("SkillDictionary")) {
+        #expect(throws: MatchingLexiconError.unreadableResource("SkillLexicon")) {
             _ = try loader.load()
         }
     }
@@ -290,8 +302,8 @@ struct MatchingLexiconTests {
     @Test func bundledLexiconsLoadFromTheAppBundle() throws {
         let lexicon = try MatchingLexiconLoader(bundle: .main).load()
 
-        #expect(lexicon.skillDictionary.skills.count == 65)
-        let categories = Set(lexicon.skillDictionary.skills.map(\.category))
+        #expect(lexicon.skillLexicon.skills.count == 65)
+        let categories = Set(lexicon.skillLexicon.skills.map(\.category))
         #expect(
             categories.isSuperset(
                 of: ["语言", "UI", "架构", "数据", "并发", "网络", "测试", "工具", "CS", "平台", "相邻"]
@@ -319,7 +331,7 @@ struct MatchingLexiconTests {
     @Test func everyBundledSkillCarriesChineseAndEnglishAliases() throws {
         let lexicon = try MatchingLexiconLoader(bundle: .main).load()
 
-        for skill in lexicon.skillDictionary.skills {
+        for skill in lexicon.skillLexicon.skills {
             let candidates = [skill.name] + skill.aliases
             #expect(candidates.contains(where: Self.containsCJK), "\(skill.id) needs a Chinese alias")
             #expect(
@@ -333,21 +345,21 @@ struct MatchingLexiconTests {
         let lexicon = try MatchingLexiconLoader(bundle: .main).load()
         let forbidden: Set<String> = ["go", "js", "os", "rn", "fp", "c"]
 
-        for skill in lexicon.skillDictionary.skills {
+        for skill in lexicon.skillLexicon.skills {
             for alias in [skill.name] + skill.aliases {
                 #expect(
-                    !forbidden.contains(MatchingTextNormalizer.normalize(alias)),
+                    !forbidden.contains(TextNormalizer.normalize(alias)),
                     "\(skill.id) contains ambiguous alias '\(alias)'"
                 )
             }
         }
     }
 
-    @Test func bundledSkillDictionaryContainsNoSoftSkills() throws {
+    @Test func bundledSkillLexiconContainsNoSoftSkills() throws {
         let lexicon = try MatchingLexiconLoader(bundle: .main).load()
         let softSkillTerms = ["沟通", "团队协作", "学习能力", "软技能", "communication", "teamwork"]
 
-        for skill in lexicon.skillDictionary.skills {
+        for skill in lexicon.skillLexicon.skills {
             for term in softSkillTerms {
                 let candidates = [skill.name] + skill.aliases
                 #expect(
@@ -393,6 +405,18 @@ struct MatchingLexiconTests {
     }
 
     // MARK: - Fixtures
+
+    private static let minimalSkillJSON = """
+    [{"id":"swift","name":"Swift","aliases":["swift"],"category":"语言"}]
+    """
+
+    private static let minimalDirectionJSON = """
+    [{"id":"ios","name":"iOS","aliases":["ios"]}]
+    """
+
+    private static let minimalLocationJSON = """
+    [{"id":"remote","name":"Remote","aliases":["remote"]}]
+    """
 
     private static let skillJSON = """
     [

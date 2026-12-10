@@ -62,7 +62,7 @@ nonisolated struct LocationLexicon: Sendable, Equatable {
 
             var seenForRegion: Set<String> = []
             for candidate in resolved.aliases {
-                let alias = MatchingTextNormalizer.normalize(candidate)
+                let alias = TextNormalizer.normalize(candidate)
                 guard !alias.isEmpty, seenForRegion.insert(alias).inserted else { continue }
 
                 if let existingOwner = owners[alias] {
@@ -97,12 +97,14 @@ nonisolated struct LocationLexicon: Sendable, Equatable {
 
     /// Every region with at least one alias appearing in the text.
     func regionIDs(in text: String) -> Set<String> {
-        let normalized = MatchingTextNormalizer.normalize(text)
+        let normalized = TextNormalizer.normalize(text)
         guard !normalized.isEmpty else { return [] }
 
         var result: Set<String> = []
-        for entry in aliasesInScanOrder where MatchingTextNormalizer.containsAlias(entry.alias, in: normalized) {
-            result.insert(entry.regionID)
+        for entry in aliasesInScanOrder {
+            if WordBoundarySearch.contains(entry.alias, in: normalized, ignoringCase: false) {
+                result.insert(entry.regionID)
+            }
         }
         return result
     }

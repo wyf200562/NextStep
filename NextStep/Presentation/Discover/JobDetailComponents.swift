@@ -47,7 +47,7 @@ struct JobHeaderCard: View {
                     if let location = job.location, !location.isEmpty {
                         fact(location, systemImage: "mappin.and.ellipse")
                     }
-                    if let jobType = JobTypeOption.displayName(forJobType: job.jobType) {
+                    if let jobType = job.jobTypeDisplayName {
                         fact(jobType, systemImage: "briefcase")
                     }
                     if let publishedAt = job.publishedAt {
@@ -245,7 +245,6 @@ struct ImportCTABar: View {
 struct JobMatchSection: View {
     let availability: MatchAvailability
     let match: MatchResult?
-    let skillDictionary: SkillDictionary?
     let onOpenProfile: () -> Void
 
     @ViewBuilder
@@ -259,13 +258,9 @@ struct JobMatchSection: View {
             if let match {
                 VStack(alignment: .leading, spacing: 10) {
                     if case .ineligible(let reason) = match.eligibility {
-                        IneligibleMatchCard(
-                            match: match,
-                            reason: reason,
-                            skillDictionary: skillDictionary
-                        )
+                        IneligibleMatchCard(match: match, reason: reason)
                     } else {
-                        EligibleMatchCard(match: match, skillDictionary: skillDictionary)
+                        EligibleMatchCard(match: match)
                     }
 
                     if match.confidence == .low {
@@ -283,22 +278,13 @@ struct JobMatchSection: View {
 
 struct EligibleMatchCard: View {
     let match: MatchResult
-    let skillDictionary: SkillDictionary?
 
     private var matchedTags: [SkillTag] {
-        MatchCardPresenter.tags(
-            for: match.matchedSkills,
-            kind: .matched,
-            dictionary: skillDictionary
-        )
+        MatchCardPresenter.tags(for: match.matchedSkills, kind: .matched)
     }
 
     private var missingTags: [SkillTag] {
-        MatchCardPresenter.tags(
-            for: match.missingSkills,
-            kind: .missing,
-            dictionary: skillDictionary
-        )
+        MatchCardPresenter.tags(for: match.missingSkills, kind: .missing)
     }
 
     var body: some View {
@@ -339,22 +325,13 @@ struct EligibleMatchCard: View {
 struct IneligibleMatchCard: View {
     let match: MatchResult
     let reason: IneligibilityReason
-    let skillDictionary: SkillDictionary?
 
     private var matchedTags: [SkillTag] {
-        MatchCardPresenter.tags(
-            for: match.matchedSkills,
-            kind: .matched,
-            dictionary: skillDictionary
-        )
+        MatchCardPresenter.tags(for: match.matchedSkills, kind: .matched)
     }
 
     private var missingTags: [SkillTag] {
-        MatchCardPresenter.tags(
-            for: match.missingSkills,
-            kind: .missing,
-            dictionary: skillDictionary
-        )
+        MatchCardPresenter.tags(for: match.missingSkills, kind: .missing)
     }
 
     var body: some View {
@@ -613,16 +590,16 @@ struct MatchScoreHero: View {
     }
 }
 
-/// Four component bars: 技能 60 / 方向 20 / 地点 10 / 岗位类型 10.
+/// Component bars scaled by the engine's own maxima, never by layout literals.
 struct MatchComponentBars: View {
     let components: MatchComponents
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            row("技能", value: components.skills, maximum: 60)
-            row("方向", value: components.direction, maximum: 20)
-            row("地点", value: components.location, maximum: 10)
-            row("岗位类型", value: components.jobType, maximum: 10)
+            row("技能", value: components.skills, maximum: MatchComponents.maxima.skills)
+            row("方向", value: components.direction, maximum: MatchComponents.maxima.direction)
+            row("地点", value: components.location, maximum: MatchComponents.maxima.location)
+            row("岗位类型", value: components.jobType, maximum: MatchComponents.maxima.jobType)
         }
         .accessibilityElement(children: .contain)
     }

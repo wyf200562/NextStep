@@ -1,36 +1,46 @@
 import Foundation
 @testable import NextStep
 
-/// Test double for the matching seam. Results and eligibility are keyed by `identityKey`, and every
-/// call is recorded so tests can assert evaluation happens on demand.
+/// Pure test double for the matching seam. It carries no matching rules: tests set the evaluation,
+/// verdicts, and gate status, and the double only narrows them to the requested jobs.
 @MainActor
 final class FakeMatchProvider: MatchProviding {
-    var results: [String: MatchResult] = [:]
-    var fallbackEligibility: [String: Eligibility] = [:]
-    var evaluateError: (any Error)?
-    var eligibilityError: (any Error)?
+    struct GateQuery: Equatable {
+        let skills: [String]
+        let targetRoles: [String]
+    }
 
-    private(set) var evaluateJobCalls: [JobPosting] = []
+    var evaluation = MatchEvaluation(availability: .unavailable, results: [:])
+    var verdicts: [String: JobVerdict] = [:]
+    var gateStatus: ProfileGateStatus?
+
+    /// Convenience for ready-state tests; the seam itself only knows `evaluation`.
+    var results: [String: MatchResult] {
+        get { evaluation.results }
+        set { evaluation = MatchEvaluation(availability: .ready, results: newValue) }
+    }
+
     private(set) var evaluateJobsCalls: [[JobPosting]] = []
     private(set) var eligibilityCalls: [[JobPosting]] = []
+    private(set) var gateStatusCalls: [GateQuery] = []
 
-    func evaluate(job: JobPosting) throws -> MatchResult? {
-        evaluateJobCalls.append(job)
-        if let evaluateError { throw evaluateError }
-        return results[job.identityKey]
-    }
-
-    func evaluate(jobs: [JobPosting]) throws -> [String: MatchResult] {
+    func evaluate(jobs: [JobPosting]) -> MatchEvaluation {
         evaluateJobsCalls.append(jobs)
-        if let evaluateError { throw evaluateError }
         let keys = Set(jobs.map(\.identityKey))
-        return results.filter { keys.contains($0.key) }
+        return MatchEvaluation(
+            availability: evaluation.availability,
+            results: evaluation.results.filter { keys.contains($0.key) }
+        )
     }
 
-    func eligibility(jobs: [JobPosting]) throws -> [String: Eligibility] {
+    func eligibility(jobs: [JobPosting]) -> [String: JobVerdict] {
         eligibilityCalls.append(jobs)
-        if let eligibilityError { throw eligibilityError }
         let keys = Set(jobs.map(\.identityKey))
-        return fallbackEligibility.filter { keys.contains($0.key) }
+        return verdicts.filter { keys.contains($0.key) }
+    }
+
+    func profileGateStatus(skills: [String], targetRoles: [String]) -> ProfileGateStatus? {
+        gateStatusCalls.append(GateQuery(skills: skills, targetRoles: targetRoles))
+        return gateStatus
     }
 }

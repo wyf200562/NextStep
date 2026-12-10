@@ -139,7 +139,6 @@ struct OnlyInternshipsToggle: View {
 
 struct GroupedJobsSection: View {
     let viewModel: DiscoverViewModel
-    let skillDictionary: SkillDictionary?
     let retry: () -> Void
 
     @ViewBuilder
@@ -155,10 +154,7 @@ struct GroupedJobsSection: View {
             }
         } else {
             VStack(alignment: .leading, spacing: 12) {
-                EligibleGroup(
-                    viewModel: viewModel,
-                    skillDictionary: skillDictionary
-                )
+                EligibleGroup(viewModel: viewModel)
                 IneligibleGroup(viewModel: viewModel)
             }
         }
@@ -169,7 +165,6 @@ struct GroupedJobsSection: View {
 
 struct EligibleGroup: View {
     let viewModel: DiscoverViewModel
-    let skillDictionary: SkillDictionary?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -192,8 +187,7 @@ struct EligibleGroup: View {
                         NavigationLink(value: DiscoverRoute.jobDetail(jobID: item.job.id)) {
                             EligibleJobCard(
                                 item: item,
-                                availability: viewModel.matchAvailability,
-                                skillDictionary: skillDictionary
+                                availability: viewModel.matchAvailability
                             )
                         }
                         .buttonStyle(.plain)
@@ -207,15 +201,13 @@ struct EligibleGroup: View {
 struct EligibleJobCard: View {
     let item: DiscoverJobItem
     let availability: MatchAvailability
-    let skillDictionary: SkillDictionary?
 
     private var job: JobPosting { item.job }
 
     private var presentation: MatchCardPresentation {
         MatchCardPresenter.eligible(
             match: item.match,
-            availability: availability,
-            dictionary: skillDictionary
+            availability: availability
         )
     }
 
@@ -228,7 +220,7 @@ struct EligibleJobCard: View {
         if let location = job.location, !location.isEmpty {
             parts.append(location)
         }
-        if let type = JobTypeOption.displayName(forJobType: job.jobType) {
+        if let type = job.jobTypeDisplayName {
             parts.append(type)
         }
         return parts.joined(separator: " · ")

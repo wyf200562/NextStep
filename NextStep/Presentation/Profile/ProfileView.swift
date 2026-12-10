@@ -254,7 +254,8 @@ struct ProfileView: View {
         ProfileView(
             viewModel: ProfileViewModel(
                 repository: container.userProfileRepository,
-                lexicon: try? MatchingLexiconLoader().load()
+                lexicon: container.matchingLexicon,
+                matchProvider: container.matchProvider
             )
         )
     }

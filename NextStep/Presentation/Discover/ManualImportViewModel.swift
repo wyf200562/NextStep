@@ -19,7 +19,7 @@ final class ManualImportViewModel {
     var descriptionPlainText = ""
     var location = ""
     var jobURLText = ""
-    var jobType: JobTypeOption = .unknown
+    var jobType: JobType?
     var tagsText = ""
 
     private(set) var fieldErrors: [Field: String] = [:]
@@ -38,7 +38,7 @@ final class ManualImportViewModel {
 
     /// True when leaving now would discard typed or selected content.
     var hasContent: Bool {
-        jobType != .unknown
+        jobType != nil
             || [title, companyName, descriptionPlainText, location, jobURLText, tagsText]
                 .contains { !trimmed($0).isEmpty }
     }
@@ -68,7 +68,7 @@ final class ManualImportViewModel {
             descriptionPlainText: trimmed(descriptionPlainText),
             jobURL: parsedURL.url,
             location: trimmedOptional(location),
-            jobType: jobType.jobTypeValue,
+            jobType: jobType,
             tags: splitTags(tagsText)
         )
 

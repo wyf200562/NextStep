@@ -28,7 +28,7 @@ struct SchemaV1Tests {
             externalJobID: "12345",
             jobURL: URL(string: "https://example.com/jobs/12345"),
             location: "Remote",
-            jobType: "internship",
+            jobTypeRaw: "internship",
             tags: ["Swift", "SwiftUI"],
             publishedAt: referenceDate
         )
@@ -74,6 +74,8 @@ struct SchemaV1Tests {
         let savedPosting = try #require(postings.first)
         #expect(postings.count == 1)
         #expect(savedPosting.intakeMethod == .remotive)
+        #expect(savedPosting.jobTypeRaw == "internship")
+        #expect(savedPosting.jobType == .internship)
         #expect(savedPosting.tags == ["Swift", "SwiftUI"])
         #expect(savedPosting.applications.count == 1)
         #expect(savedPosting.applications.first?.id == savedApplication.id)
@@ -89,5 +91,12 @@ struct SchemaV1Tests {
         let entity = try #require(schema.entitiesByName["JobPosting"])
         let identityKey = try #require(entity.attributesByName["identityKey"])
         #expect(identityKey.isUnique)
+    }
+
+    @Test func jobPostingStoresTheRawJobTypeAttribute() throws {
+        let schema = Schema(versionedSchema: SchemaV1.self)
+        let entity = try #require(schema.entitiesByName["JobPosting"])
+        #expect(entity.attributesByName["jobTypeRaw"] != nil)
+        #expect(entity.attributesByName["jobType"] == nil)
     }
 }

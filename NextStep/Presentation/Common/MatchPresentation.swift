@@ -1,13 +1,7 @@
 import Foundation
 import SwiftUI
 
-/// `.profileIncomplete` — the profile gate (docs/design/matching-engine.md) is unmet.
-/// `.unavailable` — no lexicon or a failed matching read.
-nonisolated enum MatchAvailability: Equatable, Sendable {
-    case ready
-    case profileIncomplete
-    case unavailable
-
+extension MatchAvailability {
     var fallbackMessage: String {
         switch self {
         case .ready: ""
@@ -63,8 +57,7 @@ enum MatchCardPresenter {
 
     static func eligible(
         match: MatchResult?,
-        availability: MatchAvailability,
-        dictionary: SkillDictionary?
+        availability: MatchAvailability
     ) -> MatchCardPresentation {
         guard let match else {
             return MatchCardPresentation(
@@ -90,14 +83,12 @@ enum MatchCardPresenter {
             matchedTags: limitedTags(
                 match.matchedSkills,
                 kind: .matched,
-                limit: matchedTagLimit,
-                dictionary: dictionary
+                limit: matchedTagLimit
             ),
             missingTags: limitedTags(
                 match.missingSkills,
                 kind: .missing,
-                limit: missingTagLimit,
-                dictionary: dictionary
+                limit: missingTagLimit
             ),
             extraMatchedCount: max(0, match.matchedSkills.count - matchedTagLimit),
             extraMissingCount: max(0, match.missingSkills.count - missingTagLimit),
@@ -150,26 +141,17 @@ enum MatchCardPresenter {
         return "技能匹配 \(match.matchedSkills.count)/\(requiredCount)"
     }
 
-    static func tags(
-        for skillIDs: [SkillID],
-        kind: SkillTagKind,
-        dictionary: SkillDictionary?
-    ) -> [SkillTag] {
-        skillIDs.map { skillID in
-            SkillTag(
-                id: skillID,
-                name: dictionary?.skill(id: skillID)?.name ?? skillID,
-                kind: kind
-            )
+    static func tags(for skills: [Skill], kind: SkillTagKind) -> [SkillTag] {
+        skills.map { skill in
+            SkillTag(id: skill.id, name: skill.name, kind: kind)
         }
     }
 
     private static func limitedTags(
-        _ skillIDs: [SkillID],
+        _ skills: [Skill],
         kind: SkillTagKind,
-        limit: Int,
-        dictionary: SkillDictionary?
+        limit: Int
     ) -> [SkillTag] {
-        tags(for: Array(skillIDs.prefix(limit)), kind: kind, dictionary: dictionary)
+        tags(for: Array(skills.prefix(limit)), kind: kind)
     }
 }

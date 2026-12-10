@@ -30,7 +30,8 @@ struct ProfileTabView: View {
             if viewModel == nil {
                 viewModel = ProfileViewModel(
                     repository: container.userProfileRepository,
-                    lexicon: container.matchingLexicon
+                    lexicon: container.matchingLexicon,
+                    matchProvider: container.matchProvider
                 )
             }
         }

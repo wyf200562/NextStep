@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-/// One canonical skill in the bundled dictionary. `id` is stable; display changes go to `name`.
+/// One canonical skill in the bundled skill lexicon. `id` is stable; display changes go to `name`.
 nonisolated struct Skill: Sendable, Equatable, Identifiable {
     let id: SkillID
     let name: String
@@ -16,12 +16,12 @@ nonisolated struct SkillAlias: Sendable, Equatable {
     let skillID: SkillID
 }
 
-/// Immutable, data-driven skill dictionary.
+/// Immutable, data-driven skill lexicon.
 ///
-/// Aliases are normalized and deduplicated by dictionary order: the first skill that claims an
+/// Aliases are normalized and deduplicated by lexicon order: the first skill that claims an
 /// alias keeps it. `aliasesInScanOrder` is sorted longest-first so Chinese longest-substring
 /// matching and multi-word English aliases win over their prefixes.
-nonisolated struct SkillDictionary: Sendable, Equatable {
+nonisolated struct SkillLexicon: Sendable, Equatable {
     let skills: [Skill]
     let aliasesInScanOrder: [SkillAlias]
 
@@ -39,14 +39,14 @@ nonisolated struct SkillDictionary: Sendable, Equatable {
 
         for skill in skills {
             byID[skill.id] = skill
-            let normalizedName = MatchingTextNormalizer.normalize(skill.name)
+            let normalizedName = TextNormalizer.normalize(skill.name)
             if !normalizedName.isEmpty, byName[normalizedName] == nil {
                 byName[normalizedName] = skill
             }
 
             var seenForSkill: Set<String> = []
             for candidate in [normalizedName] + skill.aliases {
-                let alias = MatchingTextNormalizer.normalize(candidate)
+                let alias = TextNormalizer.normalize(candidate)
                 guard !alias.isEmpty, seenForSkill.insert(alias).inserted else { continue }
 
                 if let existingOwner = owners[alias] {
@@ -82,10 +82,10 @@ nonisolated struct SkillDictionary: Sendable, Equatable {
 
     /// Resolves a canonical display name case-insensitively. Aliases are scan-only.
     func skill(named name: String) -> Skill? {
-        skillsByNormalizedName[MatchingTextNormalizer.normalize(name)]
+        skillsByNormalizedName[TextNormalizer.normalize(name)]
     }
 
     func skillID(forAlias alias: String) -> SkillID? {
-        ownerByAlias[MatchingTextNormalizer.normalize(alias)]
+        ownerByAlias[TextNormalizer.normalize(alias)]
     }
 }

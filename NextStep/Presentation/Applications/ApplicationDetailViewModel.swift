@@ -8,7 +8,7 @@ final class ApplicationDetailViewModel {
     private let repository: any ApplicationRepository
     private let dateProvider: any DateProvider
     private let applicationID: UUID
-    private let matchProvider: (any MatchProviding)?
+    private let matchProvider: any MatchProviding
 
     private(set) var state: LoadState<Application> = .idle
     private(set) var isChangingStatus = false
@@ -24,7 +24,7 @@ final class ApplicationDetailViewModel {
         repository: any ApplicationRepository,
         dateProvider: any DateProvider,
         applicationID: UUID,
-        matchProvider: (any MatchProviding)? = nil
+        matchProvider: any MatchProviding
     ) {
         self.repository = repository
         self.dateProvider = dateProvider
@@ -276,23 +276,13 @@ final class ApplicationDetailViewModel {
     }
 
     private func evaluateMatch(for posting: JobPosting?) {
-        guard let posting, let matchProvider else {
+        guard let posting else {
             clearMatch()
             return
         }
-        do {
-            if let result = try matchProvider.evaluate(job: posting) {
-                matchResult = result
-                matchAvailability = .ready
-            } else {
-                clearMatch(with: .profileIncomplete)
-            }
-        } catch {
-            clearMatch()
-            AppLogger.matching.error(
-                "Failed to evaluate an application's posting: \(error.localizedDescription, privacy: .public)"
-            )
-        }
+        let evaluation = matchProvider.evaluate(jobs: [posting])
+        matchAvailability = evaluation.availability
+        matchResult = evaluation.results[posting.identityKey]
     }
 
     private func clearMatch(with availability: MatchAvailability = .unavailable) {

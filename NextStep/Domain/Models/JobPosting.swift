@@ -17,7 +17,7 @@ final class JobPosting {
     var externalJobID: String?
     var jobURL: URL?
     var location: String?
-    var jobType: String?
+    @Attribute(originalName: "jobType") var jobTypeRaw: String?
     var tags: [String] = []
     var publishedAt: Date?
     var salary: String?
@@ -32,6 +32,18 @@ final class JobPosting {
         set { intakeMethodRaw = newValue.rawValue }
     }
 
+    /// Typed view over `jobTypeRaw`; unrecognized legacy strings stay in the raw column.
+    var jobType: JobType? {
+        get { JobType.parsing(jobTypeRaw) }
+        set { jobTypeRaw = newValue?.rawValue }
+    }
+
+    /// Known types get their Chinese name; unrecognized raw strings stay verbatim.
+    var jobTypeDisplayName: String? {
+        guard let jobTypeRaw, !jobTypeRaw.isEmpty else { return nil }
+        return jobType?.displayName ?? jobTypeRaw
+    }
+
     init(
         id: UUID = UUID(),
         identityKey: String,
@@ -43,7 +55,7 @@ final class JobPosting {
         externalJobID: String? = nil,
         jobURL: URL? = nil,
         location: String? = nil,
-        jobType: String? = nil,
+        jobTypeRaw: String? = nil,
         tags: [String] = [],
         publishedAt: Date? = nil,
         salary: String? = nil,
@@ -59,7 +71,7 @@ final class JobPosting {
         self.externalJobID = externalJobID
         self.jobURL = jobURL
         self.location = location
-        self.jobType = jobType
+        self.jobTypeRaw = jobTypeRaw
         self.tags = tags
         self.publishedAt = publishedAt
         self.salary = salary

@@ -53,21 +53,52 @@ struct DiscoverViewModelTests {
             intakeMethod: intakeMethod,
             descriptionPlainText: "JD",
             createdAt: fixedNow,
-            jobType: jobType
+            jobTypeRaw: jobType
         )
     }
 
     @Test func loadCachedJobsPublishesJobsAndSampleCounts() {
         let repository = FakeJobRepository()
+        let remotiveIntern = makePosting(
+            title: "Remotive Intern",
+            intakeMethod: .remotive,
+            jobType: "internship"
+        )
+        let remotiveFullTime = makePosting(
+            title: "Remotive Full Time",
+            intakeMethod: .remotive,
+            jobType: "full_time"
+        )
+        let manualIntern = makePosting(
+            title: "Manual Intern",
+            intakeMethod: .manual,
+            jobType: "internship"
+        )
+        let manualFullTime = makePosting(
+            title: "Manual Full Time",
+            intakeMethod: .manual,
+            jobType: "full_time"
+        )
         repository.cachedJobsResult = .success([
-            makePosting(title: "Remotive Intern", intakeMethod: .remotive, jobType: "internship"),
-            makePosting(title: "Remotive Full Time", intakeMethod: .remotive, jobType: "full_time"),
-            makePosting(title: "Manual Intern", intakeMethod: .manual, jobType: "internship"),
-            makePosting(title: "Manual Full Time", intakeMethod: .manual, jobType: "full_time"),
+            remotiveIntern, remotiveFullTime, manualIntern, manualFullTime,
         ])
+        let provider = FakeMatchProvider()
+        provider.verdicts = [
+            remotiveIntern.identityKey: JobVerdict(eligibility: .eligible, isInternship: true),
+            remotiveFullTime.identityKey: JobVerdict(
+                eligibility: .ineligible(reason: .notInternship),
+                isInternship: false
+            ),
+            manualIntern.identityKey: JobVerdict(eligibility: .eligible, isInternship: true),
+            manualFullTime.identityKey: JobVerdict(
+                eligibility: .ineligible(reason: .notInternship),
+                isInternship: false
+            ),
+        ]
         let viewModel = DiscoverViewModel(
             jobRepository: repository,
-            dateProvider: makeDateProvider()
+            dateProvider: makeDateProvider(),
+            matchProvider: provider
         )
 
         viewModel.loadCachedJobs()
@@ -85,15 +116,46 @@ struct DiscoverViewModelTests {
 
     @Test func onlyInternshipsFiltersVisibleJobsWithoutChangingSampleCounts() {
         let repository = FakeJobRepository()
+        let remotiveIntern = makePosting(
+            title: "Remotive Intern",
+            intakeMethod: .remotive,
+            jobType: "internship"
+        )
+        let remotiveFullTime = makePosting(
+            title: "Remotive Full Time",
+            intakeMethod: .remotive,
+            jobType: "full_time"
+        )
+        let manualIntern = makePosting(
+            title: "Manual Intern",
+            intakeMethod: .manual,
+            jobType: "internship"
+        )
+        let manualFullTime = makePosting(
+            title: "Manual Full Time",
+            intakeMethod: .manual,
+            jobType: "full_time"
+        )
         repository.cachedJobsResult = .success([
-            makePosting(title: "Remotive Intern", intakeMethod: .remotive, jobType: "internship"),
-            makePosting(title: "Remotive Full Time", intakeMethod: .remotive, jobType: "full_time"),
-            makePosting(title: "Manual Intern", intakeMethod: .manual, jobType: "internship"),
-            makePosting(title: "Manual Full Time", intakeMethod: .manual, jobType: "full_time"),
+            remotiveIntern, remotiveFullTime, manualIntern, manualFullTime,
         ])
+        let provider = FakeMatchProvider()
+        provider.verdicts = [
+            remotiveIntern.identityKey: JobVerdict(eligibility: .eligible, isInternship: true),
+            remotiveFullTime.identityKey: JobVerdict(
+                eligibility: .ineligible(reason: .notInternship),
+                isInternship: false
+            ),
+            manualIntern.identityKey: JobVerdict(eligibility: .eligible, isInternship: true),
+            manualFullTime.identityKey: JobVerdict(
+                eligibility: .ineligible(reason: .notInternship),
+                isInternship: false
+            ),
+        ]
         let viewModel = DiscoverViewModel(
             jobRepository: repository,
-            dateProvider: makeDateProvider()
+            dateProvider: makeDateProvider(),
+            matchProvider: provider
         )
         viewModel.loadCachedJobs()
 
@@ -109,12 +171,47 @@ struct DiscoverViewModelTests {
         #expect(viewModel.visibleJobs.count == 4)
     }
 
+    @Test func internshipFilterAndCountUseTheModulesTitleInference() {
+        let repository = FakeJobRepository()
+        let inferredIntern = MatchFixtures.job(
+            identityKey: "remotive:inferred",
+            title: "iOS 开发实习生",
+            jobType: nil
+        )
+        let fullTime = MatchFixtures.job(
+            identityKey: "remotive:full",
+            title: "iOS Engineer",
+            jobType: "full_time"
+        )
+        repository.cachedJobsResult = .success([fullTime, inferredIntern])
+        let provider = FakeMatchProvider()
+        provider.verdicts = [
+            "remotive:inferred": JobVerdict(eligibility: .eligible, isInternship: true),
+            "remotive:full": JobVerdict(
+                eligibility: .ineligible(reason: .notInternship),
+                isInternship: false
+            ),
+        ]
+        let viewModel = DiscoverViewModel(
+            jobRepository: repository,
+            dateProvider: makeDateProvider(),
+            matchProvider: provider
+        )
+
+        viewModel.loadCachedJobs()
+        viewModel.onlyInternships = true
+
+        #expect(viewModel.visibleJobs.map(\.identityKey) == ["remotive:inferred"])
+        #expect(viewModel.remotiveInternshipCount == 1)
+    }
+
     @Test func cacheLoadFailureMapsToChineseMessage() {
         let repository = FakeJobRepository()
         repository.cachedJobsResult = .failure(RepositoryError.loadFailed)
         let viewModel = DiscoverViewModel(
             jobRepository: repository,
-            dateProvider: makeDateProvider()
+            dateProvider: makeDateProvider(),
+            matchProvider: FakeMatchProvider()
         )
 
         viewModel.loadCachedJobs()
@@ -140,11 +237,18 @@ struct DiscoverViewModelTests {
         let provider = FakeMatchProvider()
         provider.results = [
             "remotive:a": MatchFixtures.result(score: 90),
-            "manual:b": MatchFixtures.result(score: 60, band: .medium),
+            "manual:b": MatchFixtures.result(score: 60),
             "remotive:c": MatchFixtures.result(
                 score: nil,
-                band: nil,
                 eligibility: .ineligible(reason: .notInternship)
+            ),
+        ]
+        provider.verdicts = [
+            "remotive:a": JobVerdict(eligibility: .eligible, isInternship: true),
+            "manual:b": JobVerdict(eligibility: .eligible, isInternship: true),
+            "remotive:c": JobVerdict(
+                eligibility: .ineligible(reason: .notInternship),
+                isInternship: false
             ),
         ]
         let viewModel = DiscoverViewModel(
@@ -160,7 +264,7 @@ struct DiscoverViewModelTests {
         #expect(viewModel.ineligibleJobs.map(\.job.identityKey) == ["remotive:c"])
         #expect(viewModel.eligibleJobs.first?.match?.score == 90)
         #expect(provider.evaluateJobsCalls.count == 1)
-        #expect(provider.eligibilityCalls.isEmpty)
+        #expect(provider.eligibilityCalls.count == 1)
     }
 
     @Test func profileIncompleteUsesGateIndependentEligibilityForGrouping() {
@@ -173,10 +277,13 @@ struct DiscoverViewModelTests {
         repository.cachedJobsResult = .success([europeMismatch, remote])
 
         let provider = FakeMatchProvider()
-        provider.results = [:]
-        provider.fallbackEligibility = [
-            "remotive:europe": .ineligible(reason: .locationMismatch),
-            "remotive:remote": .eligible,
+        provider.evaluation = MatchEvaluation(availability: .profileIncomplete, results: [:])
+        provider.verdicts = [
+            "remotive:europe": JobVerdict(
+                eligibility: .ineligible(reason: .locationMismatch),
+                isInternship: true
+            ),
+            "remotive:remote": JobVerdict(eligibility: .eligible, isInternship: true),
         ]
         let viewModel = DiscoverViewModel(
             jobRepository: repository,
@@ -193,7 +300,7 @@ struct DiscoverViewModelTests {
         #expect(provider.eligibilityCalls.count == 1)
     }
 
-    @Test func missingProviderShowsUnavailableButStillGroupsByStoredJobType() {
+    @Test func unavailableMatchingStillGroupsByTheModulesVerdicts() {
         let repository = FakeJobRepository()
         let internship = MatchFixtures.job(identityKey: "manual:intern")
         let fullTime = MatchFixtures.job(
@@ -203,27 +310,15 @@ struct DiscoverViewModelTests {
         )
         repository.cachedJobsResult = .success([internship, fullTime])
 
-        let viewModel = DiscoverViewModel(
-            jobRepository: repository,
-            dateProvider: makeDateProvider()
-        )
-
-        viewModel.loadCachedJobs()
-
-        #expect(viewModel.matchAvailability == .unavailable)
-        #expect(viewModel.eligibleJobs.map(\.job.identityKey) == ["manual:intern"])
-        #expect(viewModel.ineligibleJobs.map(\.job.identityKey) == ["manual:full"])
-        #expect(viewModel.ineligibleJobs.first?.eligibility == .ineligible(reason: .notInternship))
-    }
-
-    @Test func evaluationFailureDegradesToUnavailableWithoutLosingCachedJobs() {
-        let repository = FakeJobRepository()
-        repository.cachedJobsResult = .success([
-            MatchFixtures.job(identityKey: "manual:a"),
-            MatchFixtures.job(identityKey: "manual:b", jobType: "full_time"),
-        ])
         let provider = FakeMatchProvider()
-        provider.evaluateError = RepositoryError.unavailable
+        provider.evaluation = MatchEvaluation(availability: .unavailable, results: [:])
+        provider.verdicts = [
+            "manual:intern": JobVerdict(eligibility: .eligible, isInternship: true),
+            "manual:full": JobVerdict(
+                eligibility: .ineligible(reason: .notInternship),
+                isInternship: false
+            ),
+        ]
         let viewModel = DiscoverViewModel(
             jobRepository: repository,
             dateProvider: makeDateProvider(),
@@ -232,10 +327,11 @@ struct DiscoverViewModelTests {
 
         viewModel.loadCachedJobs()
 
-        #expect(viewModel.jobs.count == 2)
         #expect(viewModel.matchAvailability == .unavailable)
-        #expect(viewModel.eligibleJobs.count == 1)
-        #expect(viewModel.ineligibleJobs.count == 1)
+        #expect(viewModel.eligibleJobs.map(\.job.identityKey) == ["manual:intern"])
+        #expect(viewModel.ineligibleJobs.map(\.job.identityKey) == ["manual:full"])
+        #expect(viewModel.ineligibleJobs.first?.eligibility == .ineligible(reason: .notInternship))
+        #expect(provider.eligibilityCalls.count == 1)
     }
 
     @Test func onlyInternshipsFiltersDisplayedGroupsWithoutReevaluatingMatches() {
@@ -253,7 +349,12 @@ struct DiscoverViewModelTests {
         provider.results = [
             "remotive:full": MatchFixtures.result(score: 99),
             "remotive:intern-high": MatchFixtures.result(score: 80),
-            "manual:intern-low": MatchFixtures.result(score: 60, band: .medium),
+            "manual:intern-low": MatchFixtures.result(score: 60),
+        ]
+        provider.verdicts = [
+            "remotive:full": JobVerdict(eligibility: .eligible, isInternship: false),
+            "remotive:intern-high": JobVerdict(eligibility: .eligible, isInternship: true),
+            "manual:intern-low": JobVerdict(eligibility: .eligible, isInternship: true),
         ]
         let viewModel = DiscoverViewModel(
             jobRepository: repository,
@@ -288,8 +389,13 @@ struct DiscoverViewModelTests {
         provider.results = Dictionary(uniqueKeysWithValues: jobs.map { job in
             (job.identityKey, MatchFixtures.result(
                 score: nil,
-                band: nil,
                 eligibility: .ineligible(reason: .notInternship)
+            ))
+        })
+        provider.verdicts = Dictionary(uniqueKeysWithValues: jobs.map { job in
+            (job.identityKey, JobVerdict(
+                eligibility: .ineligible(reason: .notInternship),
+                isInternship: false
             ))
         })
         let viewModel = DiscoverViewModel(
@@ -343,7 +449,7 @@ struct DiscoverViewModelTests {
 
     private func makeRefreshingViewModel(
         _ repository: FakeJobRepository,
-        provider: (any MatchProviding)? = nil
+        provider: any MatchProviding = FakeMatchProvider()
     ) -> DiscoverViewModel {
         DiscoverViewModel(
             jobRepository: repository,
@@ -454,6 +560,10 @@ struct DiscoverViewModelTests {
         provider.results = [
             "remotive:old": MatchFixtures.result(score: 70),
             "remotive:new": MatchFixtures.result(score: 90),
+        ]
+        provider.verdicts = [
+            "remotive:old": JobVerdict(eligibility: .eligible, isInternship: true),
+            "remotive:new": JobVerdict(eligibility: .eligible, isInternship: true),
         ]
         let viewModel = makeRefreshingViewModel(repository, provider: provider)
 
@@ -615,7 +725,8 @@ struct DiscoverViewModelTests {
         let repository = FakeJobRepository()
         let viewModel = DiscoverViewModel(
             jobRepository: repository,
-            dateProvider: makeDateProvider()
+            dateProvider: makeDateProvider(),
+            matchProvider: FakeMatchProvider()
         )
 
         #expect(viewModel.pasteEntryPlacement == .none)
@@ -681,8 +792,13 @@ struct DiscoverViewModelTests {
         provider.results = [
             "remotive:full": MatchFixtures.result(
                 score: nil,
-                band: nil,
                 eligibility: .ineligible(reason: .notInternship)
+            ),
+        ]
+        provider.verdicts = [
+            "remotive:full": JobVerdict(
+                eligibility: .ineligible(reason: .notInternship),
+                isInternship: false
             ),
         ]
         let viewModel = makeRefreshingViewModel(repository, provider: provider)

@@ -39,7 +39,7 @@ nonisolated struct SkillCategoryGroup: Identifiable, Equatable, Sendable {
 
 nonisolated enum SkillCatalog {
     static func groups(from skills: [Skill], matching query: String) -> [SkillCategoryGroup] {
-        let normalizedQuery = MatchingTextNormalizer.normalize(query)
+        let normalizedQuery = TextNormalizer.normalize(query)
         let filtered = normalizedQuery.isEmpty
             ? skills
             : skills.filter { matches($0, normalizedQuery: normalizedQuery) }
@@ -60,7 +60,7 @@ nonisolated enum SkillCatalog {
 
     static func matches(_ skill: Skill, normalizedQuery: String) -> Bool {
         guard !normalizedQuery.isEmpty else { return true }
-        if MatchingTextNormalizer.normalize(skill.name).contains(normalizedQuery) {
+        if TextNormalizer.normalize(skill.name).contains(normalizedQuery) {
             return true
         }
         return skill.aliases.contains { $0.contains(normalizedQuery) }

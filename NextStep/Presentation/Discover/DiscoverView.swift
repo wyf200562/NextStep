@@ -78,10 +78,7 @@ struct DiscoverView: View {
                             .padding(.vertical, 40)
                     } else {
                         OnlyInternshipsToggle(viewModel: viewModel)
-                        GroupedJobsSection(
-                            viewModel: viewModel,
-                            skillDictionary: container.matchingLexicon?.skillDictionary
-                        ) {
+                        GroupedJobsSection(viewModel: viewModel) {
                             Task { await viewModel.refresh() }
                         }
                     }

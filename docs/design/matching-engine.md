@@ -8,9 +8,9 @@
 
 - `UserProfile`（技能、目标方向、偏好地点、时区）；
 - `JobPosting`（标题、标签、JD 纯文本、地点、岗位类型）；
-- 三份随 App 加载的词典：`SkillDictionary`、`RoleDirectionLexicon`、`LocationLexicon`。
+- 三份随 App 加载的词典：`SkillLexicon`、`RoleDirectionLexicon`、`LocationLexicon`。
 
-薄 `MatchService`（实现 `MatchProviding`）负责读取画像、执行画像门槛、调用引擎，并暴露 `evaluate(job:)` / `evaluate(jobs:)` / `eligibility(jobs:)`。Discover、岗位详情、申请详情只依赖它。
+薄 `MatchService`（实现 `MatchProviding`）负责读取画像、执行画像门槛、调用引擎，并暴露三个不抛错的方法：`evaluate(jobs:) -> MatchEvaluation`（可用性 + 按 `identityKey` 的逐岗位结果）、`eligibility(jobs:) -> [String: JobVerdict]`（恒可调、内部降级）、`profileGateStatus(skills:targetRoles:) -> ProfileGateStatus?`（词典不可用回 nil）。Discover、岗位详情、申请详情与「我的」只依赖它。
 
 `@Model` 实例直接作为引擎输入，不额外造值类型；匹配结果从不落库。
 
@@ -44,12 +44,12 @@
 - 分档：≥75 强匹配 / 50–74 可尝试 / <50 低匹配。
 - **低置信度**：描述为空，或未识别到任何技能时，`confidence = .low`，技能分减半后取整；UI 标 `*` 并提示「低置信度 / 信息不足」。
 - **ineligible**：`score = nil`、`band = nil`，但仍计算 matched/missing 与分项；UI 不展示假 0 分，只展示不符合原因（如「非实习（全职）」「地点不符（Europe）」）和技能命中数。
-- **画像门槛**：至少 3 个能解析到词典的技能 + 至少 1 个目标方向；不足时 `MatchResult = nil`，页面显示「完善画像后查看匹配」，岗位仍可浏览、分组和导入。eligible/ineligible 分组不依赖画像技能，因此画像不足时仍按岗位类型和地点分组；词典不可用（匹配服务缺席）时只按岗位类型与标题推断判定，地点不做判定、宁放行不误报。
+- **画像门槛**：至少 3 个能解析到词典的技能 + 至少 1 个目标方向；不足时 `MatchEvaluation.availability = .profileIncomplete`、结果为空，页面显示「完善画像后查看匹配」，岗位仍可浏览、分组和导入。eligible/ineligible 分组恒读 `eligibility(jobs:)` 的 `JobVerdict`，不依赖画像技能，因此画像不足时仍按岗位类型和地点分组；词典不可用或画像读取失败时，`evaluate` 报告 `.unavailable`，`eligibility` 降级为只按岗位类型与标题推断判定，地点不做判定、宁放行不误报。
 
 ## 展示层的解释方式
 
 - **列表卡片**：分数 pill（ineligible 显示「不符合」）+ 分档 +「匹配 X/Y」+ 前 3 个匹配技能 + 前 2 个缺失技能 + `+N` + 一句原因。
-- **详情**：分数 hero、四项分项条、匹配/缺失标签、模板原因、JD 高亮（matched 绿色、missing 红色，最长优先、非重叠，仅展示不持久化）。
+- **详情**：分数 hero、四项分项条（上限读 `MatchComponents.maxima`）、匹配/缺失标签、模板原因、JD 高亮（matched 绿色、missing 红色，最长优先、非重叠，仅展示不持久化；别名随 `MatchResult` 自带的 `Skill` 走，不再查词典）。
 - **申请详情**：关联岗位下现算一版紧凑摘要；JobPosting 已删除则整块隐藏，快照字段仍正常显示。
 
 ## 为什么不用 embedding / LLM

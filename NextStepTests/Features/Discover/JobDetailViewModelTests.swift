@@ -57,7 +57,7 @@ struct JobDetailViewModelTests {
             createdAt: now,
             jobURL: jobURL,
             location: location,
-            jobType: jobType,
+            jobTypeRaw: jobType,
             tags: ["Swift"]
         )
     }
@@ -80,7 +80,7 @@ struct JobDetailViewModelTests {
     private func makeViewModel(
         jobRepository: FakeJobRepository,
         applicationRepository: FakeApplicationRepository,
-        matchProvider: (any MatchProviding)? = nil
+        matchProvider: any MatchProviding = FakeMatchProvider()
     ) -> JobDetailViewModel {
         JobDetailViewModel(
             jobRepository: jobRepository,
@@ -352,7 +352,8 @@ struct JobDetailViewModelTests {
             let viewModel = JobDetailViewModel(
                 jobRepository: jobRepository,
                 applicationRepository: applicationRepository,
-                jobID: jobID
+                jobID: jobID,
+                matchProvider: FakeMatchProvider()
             )
             viewModel.load()
 
@@ -385,9 +386,8 @@ struct JobDetailViewModelTests {
         let provider = FakeMatchProvider()
         let result = MatchFixtures.result(
             score: 85,
-            band: .strong,
-            matchedSkills: ["swift", "swiftui"],
-            missingSkills: ["combine"]
+            matchedSkills: MatchFixtures.skills(["swift", "swiftui"]),
+            missingSkills: MatchFixtures.skills(["combine"])
         )
         provider.results = [posting.identityKey: result]
         let viewModel = makeViewModel(
@@ -400,7 +400,7 @@ struct JobDetailViewModelTests {
 
         #expect(viewModel.matchAvailability == .ready)
         #expect(viewModel.matchResult == result)
-        #expect(provider.evaluateJobCalls.map(\.id) == [posting.id])
+        #expect(provider.evaluateJobsCalls.map { $0.map(\.id) } == [[posting.id]])
     }
 
     @Test func anUnmetProfileGateShowsProfileIncomplete() {
@@ -408,7 +408,7 @@ struct JobDetailViewModelTests {
         let jobRepository = FakeJobRepository()
         jobRepository.cachedJobsResult = .success([posting])
         let provider = FakeMatchProvider()
-        provider.results = [:]
+        provider.evaluation = MatchEvaluation(availability: .profileIncomplete, results: [:])
         let viewModel = makeViewModel(
             jobRepository: jobRepository,
             applicationRepository: FakeApplicationRepository(),
@@ -421,13 +421,14 @@ struct JobDetailViewModelTests {
         #expect(viewModel.matchResult == nil)
     }
 
-    @Test func aMissingProviderShowsMatchUnavailable() {
+    @Test func aProviderReportingUnavailableShowsMatchUnavailable() {
         let posting = makePosting()
         let jobRepository = FakeJobRepository()
         jobRepository.cachedJobsResult = .success([posting])
         let viewModel = makeViewModel(
             jobRepository: jobRepository,
-            applicationRepository: FakeApplicationRepository()
+            applicationRepository: FakeApplicationRepository(),
+            matchProvider: FakeMatchProvider()
         )
 
         viewModel.load()
@@ -436,12 +437,12 @@ struct JobDetailViewModelTests {
         #expect(viewModel.matchResult == nil)
     }
 
-    @Test func aProviderFailureDegradesToUnavailableWithoutBlockingTheJob() {
+    @Test func aProviderReportingUnavailableDoesNotBlockTheJob() {
         let posting = makePosting()
         let jobRepository = FakeJobRepository()
         jobRepository.cachedJobsResult = .success([posting])
         let provider = FakeMatchProvider()
-        provider.evaluateError = RepositoryError.unavailable
+        provider.evaluation = MatchEvaluation(availability: .unavailable, results: [:])
         let viewModel = makeViewModel(
             jobRepository: jobRepository,
             applicationRepository: FakeApplicationRepository(),
@@ -460,7 +461,7 @@ struct JobDetailViewModelTests {
         let jobRepository = FakeJobRepository()
         jobRepository.cachedJobsResult = .success([posting])
         let provider = FakeMatchProvider()
-        provider.results = [posting.identityKey: MatchFixtures.result(score: 70, band: .medium)]
+        provider.results = [posting.identityKey: MatchFixtures.result(score: 70)]
         let viewModel = makeViewModel(
             jobRepository: jobRepository,
             applicationRepository: FakeApplicationRepository(),
@@ -470,6 +471,6 @@ struct JobDetailViewModelTests {
         viewModel.load()
         viewModel.load()
 
-        #expect(provider.evaluateJobCalls.count == 2)
+        #expect(provider.evaluateJobsCalls.count == 2)
     }
 }

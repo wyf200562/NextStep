@@ -26,18 +26,12 @@ nonisolated enum JDHighlighter {
         let offsetStart: Int
     }
 
-    /// Canonical names plus aliases for the given skill ids; unknown ids fall back to the raw id.
-    static func aliases(for skillIDs: [SkillID], dictionary: SkillDictionary?) -> [String] {
+    /// Canonical names plus aliases carried by the match result itself.
+    static func aliases(for skills: [Skill]) -> [String] {
         var result: [String] = []
         var seen: Set<String> = []
-        for skillID in skillIDs {
-            let candidates: [String]
-            if let skill = dictionary?.skill(id: skillID) {
-                candidates = [skill.name] + skill.aliases
-            } else {
-                candidates = [skillID]
-            }
-            for candidate in candidates {
+        for skill in skills {
+            for candidate in [skill.name] + skill.aliases {
                 let trimmed = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !trimmed.isEmpty, seen.insert(trimmed.lowercased()).inserted else { continue }
                 result.append(trimmed)
@@ -111,52 +105,15 @@ nonisolated enum JDHighlighter {
         kind: JDHighlightKind,
         in text: String
     ) -> [Candidate] {
-        guard !alias.isEmpty else { return [] }
-
-        var results: [Candidate] = []
-        var searchStart = text.startIndex
-        while searchStart < text.endIndex,
-              let range = text.range(
-                  of: alias,
-                  options: [.caseInsensitive],
-                  range: searchStart..<text.endIndex,
-                  locale: nil
-              ) {
-            if hasWordBoundaries(range: range, in: text) {
-                results.append(Candidate(
-                    range: range,
-                    kind: kind,
-                    alias: alias,
-                    length: text.distance(from: range.lowerBound, to: range.upperBound),
-                    offsetStart: text.distance(from: text.startIndex, to: range.lowerBound)
-                ))
-            }
-            searchStart = range.upperBound
+        WordBoundarySearch.occurrences(of: alias, in: text).map { range in
+            Candidate(
+                range: range,
+                kind: kind,
+                alias: alias,
+                length: text.distance(from: range.lowerBound, to: range.upperBound),
+                offsetStart: text.distance(from: text.startIndex, to: range.lowerBound)
+            )
         }
-        return results
-    }
-
-    /// The same boundary rule as `MatchingTextNormalizer`: an ASCII alphanumeric edge must not sit
-    /// next to another ASCII alphanumeric character.
-    private static func hasWordBoundaries(range: Range<String.Index>, in text: String) -> Bool {
-        guard range.lowerBound < range.upperBound else { return false }
-
-        let first = text[range.lowerBound]
-        let last = text[text.index(before: range.upperBound)]
-
-        if isASCIIAlphanumeric(first), range.lowerBound > text.startIndex {
-            let previous = text[text.index(before: range.lowerBound)]
-            if isASCIIAlphanumeric(previous) { return false }
-        }
-        if isASCIIAlphanumeric(last), range.upperBound < text.endIndex {
-            let next = text[range.upperBound]
-            if isASCIIAlphanumeric(next) { return false }
-        }
-        return true
-    }
-
-    private static func isASCIIAlphanumeric(_ character: Character) -> Bool {
-        character.isASCII && (character.isLetter || character.isNumber)
     }
 
     private static func append(_ segment: JDHighlightSegment, to segments: inout [JDHighlightSegment]) {

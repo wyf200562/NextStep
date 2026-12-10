@@ -118,7 +118,9 @@ struct SwiftDataJobRepositoryTests {
     private func makeDraft(
         id: Int,
         title: String = "iOS Intern",
-        descriptionPlainText: String = "Build with Swift."
+        descriptionPlainText: String = "Build with Swift.",
+        jobType: JobType? = .internship,
+        unclassifiedJobTypeText: String? = nil
     ) -> JobPostingDraft {
         JobPostingDraft(
             identityKey: "remotive:\(id)",
@@ -129,7 +131,8 @@ struct SwiftDataJobRepositoryTests {
             externalJobID: String(id),
             jobURL: URL(string: "https://remotive.com/jobs/\(id)"),
             location: "Worldwide",
-            jobType: "internship",
+            jobType: jobType,
+            unclassifiedJobTypeText: unclassifiedJobTypeText,
             tags: ["Swift"],
             publishedAt: Date(timeIntervalSince1970: 1_600_000_000 + Double(id))
         )
@@ -149,7 +152,7 @@ struct SwiftDataJobRepositoryTests {
             descriptionPlainText: "参与 iOS App 开发。",
             jobURL: jobURL,
             location: "远程 · 中国",
-            jobType: "internship",
+            jobType: .internship,
             tags: ["Swift", "SwiftUI"]
         )
         let testLedger = TestLedger(now: fixedNow)
@@ -172,7 +175,8 @@ struct SwiftDataJobRepositoryTests {
         #expect(posting.descriptionPlainText == draft.descriptionPlainText)
         #expect(posting.jobURL == jobURL)
         #expect(posting.location == "远程 · 中国")
-        #expect(posting.jobType == "internship")
+        #expect(posting.jobType == .internship)
+        #expect(posting.jobTypeRaw == "internship")
         #expect(posting.tags == ["Swift", "SwiftUI"])
         #expect(posting.createdAt == fixedNow)
         #expect(posting.externalJobID == nil)
@@ -232,7 +236,7 @@ struct SwiftDataJobRepositoryTests {
                 descriptionPlainText: "v2",
                 jobURL: URL(string: "https://example.com/jobs/42"),
                 location: "远程",
-                jobType: "internship",
+                jobType: .internship,
                 tags: ["Swift"]
             )
         )
@@ -244,7 +248,7 @@ struct SwiftDataJobRepositoryTests {
         #expect(second.companyName == "Acme 2")
         #expect(second.descriptionPlainText == "v2")
         #expect(second.location == "远程")
-        #expect(second.jobType == "internship")
+        #expect(second.jobType == .internship)
         #expect(second.tags == ["Swift"])
 
         let cached = try firstRepository.cachedJobs()
@@ -332,6 +336,44 @@ struct SwiftDataJobRepositoryTests {
         #expect(repository.lastRefreshAt(for: .manual) == nil)
         let recordedCount = await recorder.count
         #expect(recordedCount == 1)
+    }
+
+    @Test func refreshStoresAnUnrecognizedJobTypeVerbatimOnInsertAndUpdate() async throws {
+        let container = try ModelContainerFactory.makeContainer(isStoredInMemoryOnly: true)
+        let testLedger = TestLedger(now: start)
+        defer { testLedger.cleanUp() }
+        let context = container.mainContext
+
+        let firstRepository = makeRepository(
+            context: context,
+            ledger: testLedger.ledger,
+            clock: testLedger.clock,
+            remoteOutcome: .drafts([
+                makeDraft(id: 1, title: "iOS Engineer", jobType: nil, unclassifiedJobTypeText: "temporary"),
+            ])
+        )
+        _ = await firstRepository.refreshDiscover(query: JobQuery())
+
+        let inserted = try #require(try firstRepository.cachedJobs().first)
+        #expect(inserted.jobType == nil)
+        #expect(inserted.jobTypeRaw == "temporary")
+        #expect(inserted.jobTypeDisplayName == "temporary")
+
+        testLedger.clock.now = start.addingTimeInterval(61)
+        let secondRepository = makeRepository(
+            context: context,
+            ledger: testLedger.ledger,
+            clock: testLedger.clock,
+            remoteOutcome: .drafts([
+                makeDraft(id: 1, title: "iOS Engineer", jobType: nil, unclassifiedJobTypeText: "shift_lead"),
+            ])
+        )
+        _ = await secondRepository.refreshDiscover(query: JobQuery())
+
+        let updated = try #require(try secondRepository.cachedJobs().first)
+        #expect(updated.jobType == nil)
+        #expect(updated.jobTypeRaw == "shift_lead")
+        #expect(updated.jobTypeDisplayName == "shift_lead")
     }
 
     @Test func refreshUpsertsByIdentityKeyAndCountsEveryTouchedDraft() async throws {

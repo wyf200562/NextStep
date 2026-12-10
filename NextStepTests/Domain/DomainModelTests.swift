@@ -45,6 +45,33 @@ struct DomainModelTests {
         #expect(posting.publishedAt == nil)
     }
 
+    @Test func jobPostingKeepsTypedJobTypeOverRawStorageAndFallsBackToUnknownStrings() {
+        let posting = JobPosting(
+            identityKey: JobIdentityKey.remotive(externalID: "12345"),
+            title: "iOS Intern",
+            companyName: "Acme",
+            intakeMethod: .remotive,
+            descriptionPlainText: "Build things.",
+            createdAt: referenceDate,
+            jobTypeRaw: "intern"
+        )
+
+        #expect(posting.jobType == .internship)
+        #expect(posting.jobTypeRaw == "intern")
+        #expect(posting.jobTypeDisplayName == "实习")
+
+        posting.jobType = .partTime
+        #expect(posting.jobTypeRaw == "part_time")
+        #expect(posting.jobTypeDisplayName == "兼职")
+
+        posting.jobTypeRaw = "永久合同"
+        #expect(posting.jobType == nil)
+        #expect(posting.jobTypeDisplayName == "永久合同")
+
+        posting.jobTypeRaw = ""
+        #expect(posting.jobTypeDisplayName == nil)
+    }
+
     @Test func interviewRoundDefaultsToPendingResult() {
         let round = InterviewRound(scheduledAt: referenceDate, format: .video)
 

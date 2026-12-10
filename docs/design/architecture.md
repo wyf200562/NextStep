@@ -29,7 +29,7 @@ flowchart LR
 - `ModelContainer` / `mainContext`；
 - `SwiftDataApplicationRepository`、`SwiftDataUserProfileRepository`、`SwiftDataJobRepository`；
 - `JobSourceFactory`（Remotive + 手动粘贴）、`RefreshLedger`；
-- `MatchingLexicon` / `MatchService`（词典加载失败时为 nil，匹配与技能选择降级）；
+- `MatchingLexicon`（Optional，仅技能选择器消费）/ `MatchService`（恒在；词典加载失败时 lexicon 为 nil，服务自报 `.unavailable`）；
 - `AppRouter`（跨 tab 导航，不是 ViewModel）。
 
 容器创建只发生一次；若本地 store 打不开，`AppRootView` 显示阻塞式中文错误页 + 重试，Debug 构建还可从「关于」清空数据后重启。
@@ -68,8 +68,7 @@ Presentation/
 │   ├── CommonComponents.swift         跨屏视图：状态徽章、分数胶囊、技能流
 │   ├── ApplicationPresentation.swift  申请节点、节点文案、列表筛选
 │   ├── MatchPresentation.swift        匹配可用性、分档着色、卡片文案
-│   ├── DateFormatting.swift           日期文案（申请、看板）
-│   └── JobTypeOption.swift            岗位类型选项
+│   └── DateFormatting.swift           日期文案（申请、看板）
 ├── Discover/                          一个功能一个目录
 │   ├── DiscoverView.swift             ┐
 │   ├── DiscoverViewModel.swift        │ 发现屏这一套

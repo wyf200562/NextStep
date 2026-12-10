@@ -19,8 +19,6 @@ struct ManualImportForm: View {
                 }
             } header: {
                 Text("必填")
-            } footer: {
-                Text("岗位类型留空时，标题含 intern / 实习会自动保存为实习。")
             }
 
             Section("可选") {
@@ -33,8 +31,9 @@ struct ManualImportForm: View {
                     inlineError(viewModel.error(for: .jobURL))
                 }
                 Picker("岗位类型", selection: $viewModel.jobType) {
-                    ForEach(JobTypeOption.allCases) { option in
-                        Text(option.displayName).tag(option)
+                    Text("未选择").tag(JobType?.none)
+                    ForEach(JobType.allCases) { jobType in
+                        Text(jobType.displayName).tag(Optional(jobType))
                     }
                 }
                 TextField("标签（用逗号分隔）", text: $viewModel.tagsText)

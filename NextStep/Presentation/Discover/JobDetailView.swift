@@ -78,8 +78,7 @@ struct JobDetailView: View {
 
                 JobMatchSection(
                     availability: viewModel.matchAvailability,
-                    match: viewModel.matchResult,
-                    skillDictionary: container.matchingLexicon?.skillDictionary
+                    match: viewModel.matchResult
                 ) {
                     container.router.openProfile()
                 }
@@ -106,11 +105,10 @@ struct JobDetailView: View {
         guard viewModel.matchAvailability == .ready, let match = viewModel.matchResult else {
             return nil
         }
-        let dictionary = container.matchingLexicon?.skillDictionary
         return JDHighlighter.segments(
             text: job.descriptionPlainText,
-            matchedAliases: JDHighlighter.aliases(for: match.matchedSkills, dictionary: dictionary),
-            missingAliases: JDHighlighter.aliases(for: match.missingSkills, dictionary: dictionary)
+            matchedAliases: JDHighlighter.aliases(for: match.matchedSkills),
+            missingAliases: JDHighlighter.aliases(for: match.missingSkills)
         )
     }
 
