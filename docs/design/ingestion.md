@@ -61,7 +61,7 @@ protocol JobSource {
 - DTO 容错：缺 `id` / `title` / `company_name` 的条目跳过；缺 `description` 按空串；坏日期置 nil；`url` / `company_logo_url` 非 http(s) 绝对地址置 nil；未知字段、`total-job-count`、`00-warning` 忽略或仅日志。
 - 200 + 0 条与 200 + 12 条都算成功，不当作错误。
 - HTTP 映射：429 → `.rateLimited`；其他非 2xx → `.server(code)`；超时 → `.timedOut`；网络不可用 → `.offline`；解码失败 → `.decoding`；取消 → `CancellationError`（UI 不提示）。
-- 映射：`identityKey = remotive:<id>`、`externalJobID = String(id)`、描述经 `HTMLTextNormalizer`、`jobType` 经 `JobType.parsing` 归入类型（归不进的丢弃）。
+- 映射：`identityKey = remotive:<id>`、`externalJobID = String(id)`、描述经 `HTMLTextNormalizer`、`jobType` 经 `JobType.parsing` 归入类型（归不进的存入 `unclassifiedJobTypeText`，原样展示）。
 
 ## 缓存与离线
 
