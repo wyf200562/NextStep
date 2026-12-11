@@ -1,0 +1,2 @@
+# comment ratchet baseline; counts may only decrease (docs/adr/0008-comments-are-banned.md)
+# shrink: run scripts/comments strip, then regenerate this file and commit both together

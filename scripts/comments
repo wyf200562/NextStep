@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+import argparse
+import os
+import re
+import sys
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TARGETS = ("NextStep", "NextStepTests")
+BASELINE_REL = "NextStepTests/Conventions/CommentBaseline.txt"
+
+CODE, BLOCK_COMMENT, DQ, RAW, MLQ = range(5)
+MARK_RE = re.compile(r"^\s*MARK\b")
+
+
+class Hit:
+    def __init__(self, line, col, kind):
+        self.line = line
+        self.col = col
+        self.kind = kind
+
+
+def swift_files():
+    for target in TARGETS:
+        base = os.path.join(REPO, target)
+        for dirpath, _, names in os.walk(base):
+            for name in sorted(names):
+                if name.endswith(".swift"):
+                    yield os.path.relpath(os.path.join(dirpath, name), REPO)
+
+
+def scan(body):
+    hits = []
+    state = CODE
+    raw_n = 0
+    depth = 0
+    line = 1
+    line_start = 0
+    i = 0
+    n = len(body)
+
+    def record(col, text):
+        kind = "whole" if body[line_start:col].strip() == "" else "trailing"
+        if not MARK_RE.match(text):
+            hits.append(Hit(line, col - line_start, kind))
+
+    while i < n:
+        ch = body[i]
+        if state == CODE:
+            if ch == "\n":
+                line += 1
+                line_start = i + 1
+                i += 1
+            elif ch == '"':
+                if body.startswith('"""', i):
+                    state = MLQ
+                    i += 3
+                else:
+                    state = DQ
+                    i += 1
+            elif ch == "#":
+                j = i
+                while j < n and body[j] == "#":
+                    j += 1
+                if j < n and body[j] == '"':
+                    if body.startswith('"""', j):
+                        sys.exit("raw multi-line strings are not handled (line %d)" % line)
+                    state = RAW
+                    raw_n = j - i
+                    i = j + 1
+                else:
+                    i = j
+            elif ch == "/" and body.startswith("//", i):
+                end = body.find("\n", i)
+                if end == -1:
+                    end = n
+                record(i, body[i + 2:end])
+                i = end
+            elif ch == "/" and body.startswith("/*", i):
+                state = BLOCK_COMMENT
+                depth = 1
+                i += 2
+            else:
+                i += 1
+        elif state == DQ:
+            if ch == "\\":
+                i += 2
+            elif ch == '"':
+                state = CODE
+                i += 1
+            elif ch == "\n":
+                sys.exit("unterminated string literal (line %d)" % line)
+            else:
+                i += 1
+        elif state == RAW:
+            if ch == "\n":
+                sys.exit("unterminated raw string (line %d)" % line)
+            if ch == '"' and body.startswith("#" * raw_n, i + 1):
+                state = CODE
+                i += 1 + raw_n
+            else:
+                i += 1
+        elif state == MLQ:
+            if ch == "\\":
+                if i + 1 < n and body[i + 1] == "\n":
+                    line += 1
+                    line_start = i + 2
+                i += 2
+            elif body.startswith('"""', i):
+                state = CODE
+                i += 3
+            else:
+                if ch == "\n":
+                    line += 1
+                i += 1
+        elif state == BLOCK_COMMENT:
+            if body.startswith("/*", i):
+                depth += 1
+                i += 2
+            elif body.startswith("*/", i):
+                depth -= 1
+                i += 2
+                if depth == 0:
+                    state = CODE
+            else:
+                if ch == "\n":
+                    line += 1
+                i += 1
+    return hits
+
+
+def scan_file(path):
+    with open(path, encoding="utf-8") as handle:
+        return scan(handle.read())
+
+
+def load_baseline(path):
+    counts = {}
+    if not os.path.exists(path):
+        return counts
+    with open(path, encoding="utf-8") as handle:
+        for raw in handle:
+            entry = raw.strip()
+            if not entry or entry.startswith("#"):
+                continue
+            count_str, _, rel = entry.partition(" ")
+            counts[rel] = int(count_str)
+    return counts
+
+
+def strip_file(rel, keep_lines):
+    path = os.path.join(REPO, rel)
+    with open(path, encoding="utf-8") as handle:
+        body = handle.read()
+    hits = scan(body)
+    hit_lines = {hit.line for hit in hits}
+    for wanted in keep_lines - hit_lines:
+        print("warning: %s:%d is not a comment line; ignoring" % (rel, wanted), file=sys.stderr)
+    lines = body.split("\n")
+    removed = 0
+    for hit in hits:
+        if hit.line in keep_lines:
+            continue
+        index = hit.line - 1
+        if hit.kind == "whole":
+            lines[index] = None
+            removed += 1
+        else:
+            lines[index] = lines[index][:hit.col].rstrip()
+    out = [line for line in lines if line is not None]
+    collapsed = []
+    previous_blank = False
+    for line in out:
+        blank = line.strip() == ""
+        if blank and previous_blank:
+            continue
+        collapsed.append(line)
+        previous_blank = blank
+    new_body = "\n".join(collapsed)
+    if new_body != body:
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(new_body)
+    return removed
+
+
+def main():
+    parser = argparse.ArgumentParser(description="comment policy tool (see docs/adr/0008)")
+    sub = parser.add_subparsers(dest="mode", required=True)
+
+    sub.add_parser("scan", help="list every prose comment line as path:line:kind")
+
+    strip = sub.add_parser("strip", help="remove prose comments; keeps // MARK: and lines in --keep")
+    strip.add_argument("--keep", default=None, help="file with path:line entries to preserve")
+
+    sub.add_parser("baseline", help="print the ratchet baseline for the current tree")
+
+    check = sub.add_parser("check", help="fail when the tree exceeds the baseline")
+    check.add_argument("--baseline", default=os.path.join(REPO, BASELINE_REL))
+
+    args = parser.parse_args()
+
+    if args.mode == "scan":
+        for rel in swift_files():
+            for hit in scan_file(os.path.join(REPO, rel)):
+                print("%s:%d:%s" % (rel, hit.line, hit.kind))
+        return
+
+    if args.mode == "strip":
+        keep = {}
+        if args.keep:
+            with open(args.keep, encoding="utf-8") as handle:
+                for raw in handle:
+                    entry = raw.strip()
+                    if entry:
+                        path, _, number = entry.rpartition(":")
+                        keep.setdefault(path, set()).add(int(number))
+        total = 0
+        for rel in swift_files():
+            removed = strip_file(rel, keep.get(rel, set()))
+            total += removed
+            if removed:
+                print("stripped %-60s %d" % (rel, removed))
+        print("removed %d comment lines" % total)
+        return
+
+    if args.mode == "baseline":
+        print("# comment ratchet baseline; counts may only decrease (docs/adr/0008-comments-are-banned.md)")
+        print("# shrink: run scripts/comments strip, then regenerate this file and commit both together")
+        for rel in swift_files():
+            count = len(scan_file(os.path.join(REPO, rel)))
+            if count:
+                print("%d %s" % (count, rel))
+        return
+
+    if args.mode == "check":
+        baseline = load_baseline(args.baseline)
+        current = {}
+        violations = []
+        for rel in swift_files():
+            count = len(scan_file(os.path.join(REPO, rel)))
+            if count:
+                current[rel] = count
+            if count > baseline.get(rel, 0):
+                violations.append(rel)
+        for rel in sorted(violations):
+            print("violation: %s: %d comment lines, baseline allows %d" % (rel, current[rel], baseline.get(rel, 0)))
+        for rel in sorted(set(baseline) - set(current)):
+            print("note: %s is clean now; shrink the baseline" % rel)
+        print("baseline %d lines, current %d lines" % (sum(baseline.values()), sum(current.values())))
+        if violations:
+            sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
