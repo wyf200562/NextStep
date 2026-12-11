@@ -1,6 +1,5 @@
 import Foundation
 import SwiftUI
-import UIKit
 
 struct DashboardEvent: Identifiable {
     let id: String
@@ -169,12 +168,7 @@ private func dashboardPreviewFixture() -> (snapshot: DashboardSnapshot, containe
 #Preview("看板 · 有节点") {
     let fixture = dashboardPreviewFixture()
 
-    ScrollView {
-        DashboardView(snapshot: fixture.snapshot)
-            .padding(.horizontal, 20)
-            .padding(.top, 8)
-            .padding(.bottom, 28)
-    }
-    .background(Color(uiColor: .systemGroupedBackground))
-    .environment(fixture.container)
+    DashboardView(snapshot: fixture.snapshot)
+        .overviewPageChrome()
+        .environment(fixture.container)
 }
