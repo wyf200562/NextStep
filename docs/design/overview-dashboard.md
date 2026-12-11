@@ -96,7 +96,7 @@ DashboardSnapshot  ──► DashboardView(snapshot:) ──► DashboardEventRo
 
 `applications.isEmpty` 时整块看板换成英雄区空态（判断留在页面，`DashboardView` 不会收到空数据的快照）；申请不为空但 `hasEvents == false` 时，只把议程换成一句「接下来 7 天没有节点」（来源：NextStep/Presentation/Overview/OverviewView.swift:28-33；NextStep/Presentation/Overview/DashboardView.swift:62-84）。
 
-这个边界能在 `#Preview` 里看见：`DashboardView` 的预览用内存容器提供环境，手写一份快照（今天一个节点、后天一个节点、一个已过、一个 offer、一个没有节点的想投），不经过 `@Query`（来源：NextStep/Presentation/Overview/DashboardView.swift:207-304）。
+这个边界能在 `#Preview` 里看见：`DashboardView` 的预览用内存容器提供环境，手写一份快照（今天一个节点、后天一个节点、一个已过、一个 offer、一个没有节点的想投），不经过 `@Query`；页面装饰只有 `OverviewPageChrome` 一份，页面与预览同源（来源：NextStep/Presentation/Overview/DashboardHelpers.swift:168-174；NextStep/Presentation/Overview/OverviewView.swift:16-25, 93-103）。
 
 ## 测试锁住的不变量
 
