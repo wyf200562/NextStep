@@ -1,6 +1,5 @@
 import Foundation
 
-/// Query conditions for the remote job source. Manual and URL sources receive their input at init.
 nonisolated struct JobQuery: Sendable, Equatable {
     var keyword: String?
     var category: String?

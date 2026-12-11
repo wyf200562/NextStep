@@ -49,11 +49,9 @@ struct RefreshLedgerTests {
         }
         #expect(ledger.nextAttemptBlock(for: .remotive) == .quotaExhausted)
 
-        // The first attempt falls out of the rolling 24-hour window.
         clock.now = start.addingTimeInterval(24 * 60 * 60 + 1)
         #expect(ledger.nextAttemptBlock(for: .remotive) == nil)
 
-        // Once every old attempt has aged out, another full quota is available.
         clock.now = start.addingTimeInterval(4 * 61 + 24 * 60 * 60 + 1)
         for index in 0..<4 {
             #expect(ledger.nextAttemptBlock(for: .remotive) == nil, "Attempt \(index) should be allowed")
@@ -131,7 +129,6 @@ struct RefreshLedgerTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let (ledger, clock) = makeLedger(defaults: defaults, now: start)
 
-        // Recording an attempt before a request that later fails still consumes quota and interval.
         ledger.recordAttempt(for: .remotive)
         ledger.recordAttempt(for: .remotive)
         clock.now = start.addingTimeInterval(60)

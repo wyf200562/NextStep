@@ -1,10 +1,6 @@
 import Foundation
 import SwiftData
 
-/// One interview round belonging to an `Application`.
-///
-/// OA/assessment stages are not interview rounds; their timing lives in `StatusChange`.
-/// Deleting the application cascades to its rounds.
 @Model
 final class InterviewRound {
     var id: UUID
@@ -16,13 +12,11 @@ final class InterviewRound {
     var notes: String?
     var application: Application?
 
-    /// Typed view over `formatRaw`.
     var format: InterviewFormat {
         get { InterviewFormat(rawValue: formatRaw) ?? .other }
         set { formatRaw = newValue.rawValue }
     }
 
-    /// Typed view over `resultRaw`.
     var result: InterviewResult {
         get { InterviewResult(rawValue: resultRaw) ?? .pending }
         set { resultRaw = newValue.rawValue }

@@ -1,21 +1,8 @@
 import Foundation
 import Testing
 
-/// ADR-0007 puts every matching rule behind `MatchProviding`. Outside `Domain/Matching` and
-/// `Data/Matching`, only the seam itself and the values it returns may be named; the child
-/// lexicons travel only inside the zero-method `MatchingLexicon` container.
-///
-/// The forbidden set is read from the matching module's own declarations, so a new internal type
-/// is covered without editing this file — only the allowlists need a decision. What this cannot
-/// see: helpers reached through an allowed type's members, names assembled at runtime, and types
-/// declared outside the matching folders.
-///
-/// No `@testable import NextStep`: these read the source tree, not the module.
 @Suite("Matching seam")
 struct MatchingSeamTests {
-    /// What the seam hands back: the protocol, the evaluation/result bundles, and the value types
-    /// those carry. `IneligibilityReason` rides in `Eligibility.ineligible(reason:)`;
-    /// `Skill` / `SkillID` ride in `MatchResult`; `MatchComponents` supplies the bar maxima.
     private static let seamTypes: Set<String> = [
         "MatchProviding",
         "MatchEvaluation",
@@ -33,7 +20,6 @@ struct MatchingSeamTests {
         "MatchingLexicon",
     ]
 
-    /// Assembling the service and loading the container is the composition root's job, nowhere else.
     private static let compositionRootTypes: Set<String> = [
         "MatchService",
         "MatchingLexiconLoader",
@@ -79,8 +65,6 @@ struct MatchingSeamTests {
         }
     }
 
-    /// The lexicon values that must stay behind the `MatchingLexicon` container. `Skill` is the
-    /// result-carried value, not a dictionary, so it is not in this family.
     private static func childLexiconTypes() -> Set<String> {
         declarations(in: "Domain/Matching/SkillLexicon.swift")
             .union(declarations(in: "Domain/Matching/RoleDirectionLexicon.swift"))
@@ -98,7 +82,6 @@ struct MatchingSeamTests {
         }
     }
 
-    /// A directory or a single file, by path under `NextStep/`.
     private static func declarations(in path: String) -> Set<String> {
         let url = RepositoryTree.app.appending(path: path)
         let files = RepositoryTree.isDirectory(url)

@@ -18,8 +18,6 @@ enum ApplicationNodeCopy {
         )
     }
 
-    /// Never reads `status` — it goes stale and would turn staleness into a wrong sentence.
-    /// A round's `result` is never filtered either: a finished round still names the node.
     static func title(forNodeAt instant: Date, of application: Application) -> String {
         guard let round = round(at: instant, of: application) else { return "截止" }
         return title(forRound: round)
@@ -30,8 +28,6 @@ enum ApplicationNodeCopy {
         return label
     }
 
-    /// Several rounds can share the instant; the lowest id wins, so the answer never depends on
-    /// the collection's order.
     static func round(at instant: Date, of application: Application) -> InterviewRound? {
         application.interviewRounds
             .filter { $0.scheduledAt == instant }

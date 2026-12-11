@@ -1,10 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// The pieces `DiscoverView` composes: the sample header, the internship toggle, the eligible and
-/// ineligible groups, the empty and error states, and the two refresh prompts. Values in, views out —
-/// the screen passes its `DiscoverViewModel` down, nothing here owns state.
-
 // MARK: - Sample header
 
 struct DiscoverSampleHeader: View {

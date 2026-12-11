@@ -1,6 +1,5 @@
 import Foundation
 
-/// The four root tabs. The Discover tab's page title is "Discover"; its tab label stays 发现.
 nonisolated enum AppTab: String, CaseIterable, Identifiable, Hashable {
     case overview = "overview"
     case applications = "applications"

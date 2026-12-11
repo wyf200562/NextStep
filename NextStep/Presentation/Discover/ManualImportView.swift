@@ -1,8 +1,5 @@
 import SwiftUI
 
-
-/// Manual "paste a JD" form. Saves through `JobRepository.importManual`; on success the parent
-/// replaces this screen with the new posting's detail.
 struct ManualImportView: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.dismiss) private var dismiss
@@ -25,8 +22,6 @@ struct ManualImportView: View {
         }
         .navigationTitle("粘贴 JD")
         .navigationBarTitleDisplayMode(.inline)
-        // With content, the custom 取消 button replaces the system back button so leaving always
-        // asks first; the swipe-back gesture is disabled with it. An empty form leaves immediately.
         .navigationBarBackButtonHidden(hasContent)
         .toolbar {
             if hasContent {

@@ -1,10 +1,6 @@
 import Foundation
 import SwiftData
 
-/// An append-only record of one application status transition.
-///
-/// Creating an application writes the first record with `fromStatus == nil`. Only status changes
-/// create records; editing notes, deadlines, or rounds updates `Application.lastModifiedAt` instead.
 @Model
 final class StatusChange {
     var id: UUID
@@ -14,7 +10,6 @@ final class StatusChange {
     var note: String?
     var application: Application?
 
-    /// Typed view over `fromStatusRaw`; `nil` marks the initial creation record.
     var fromStatus: ApplicationStatus? {
         get {
             guard let fromStatusRaw else { return nil }
@@ -23,7 +18,6 @@ final class StatusChange {
         set { fromStatusRaw = newValue?.rawValue }
     }
 
-    /// Typed view over `toStatusRaw`.
     var toStatus: ApplicationStatus {
         get { ApplicationStatus(rawValue: toStatusRaw) ?? .wishlist }
         set { toStatusRaw = newValue.rawValue }

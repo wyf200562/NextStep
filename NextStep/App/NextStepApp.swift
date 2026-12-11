@@ -1,8 +1,6 @@
 import os
 import SwiftUI
 
-/// The composition root for the app. Container creation (and retry after a store failure) lives
-/// here; `AppRootView` only routes the resulting state.
 @main
 struct NextStepApp: App {
     @State private var container: AppContainer?

@@ -2,8 +2,6 @@ import Foundation
 import SwiftUI
 import UIKit
 
-/// One upcoming node on the overview. Derived, never persisted; the deadline produces at most one
-/// event per application (ADR-0005).
 struct DashboardEvent: Identifiable {
     let id: String
     let application: Application
@@ -64,8 +62,6 @@ enum DashboardBuilder {
             todayEvents: events.filter { $0.date < tomorrowStart },
             upcomingEvents: events.filter { $0.date >= tomorrowStart },
             activeCount: applications.filter { $0.status.isActive }.count,
-            // The agenda above already applied this predicate once; counting the events keeps the
-            // number and the rows from ever disagreeing.
             upcomingCount: events.count,
             overdueCount: applications.filter {
                 ApplicationDeadlineWindow.isOverdue($0, now: now)
@@ -82,7 +78,6 @@ enum DashboardBuilder {
         return lhs.id.uuidString < rhs.id.uuidString
     }
 
-    /// Equal instants order by application id, matching the applications list.
     private static func eventOrder(_ lhs: DashboardEvent, _ rhs: DashboardEvent) -> Bool {
         if lhs.date != rhs.date {
             return lhs.date < rhs.date
@@ -93,8 +88,6 @@ enum DashboardBuilder {
 
 // MARK: - Preview
 
-/// Hand-built rather than derived, so the preview shows what the board does with given values —
-/// and does not move when derivation changes.
 private func dashboardPreviewFixture() -> (snapshot: DashboardSnapshot, container: AppContainer) {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(identifier: "Asia/Shanghai")!
@@ -176,7 +169,6 @@ private func dashboardPreviewFixture() -> (snapshot: DashboardSnapshot, containe
 #Preview("看板 · 有节点") {
     let fixture = dashboardPreviewFixture()
 
-    // Same chrome as `OverviewView`, so the preview shows the spacing the page actually ships.
     ScrollView {
         DashboardView(snapshot: fixture.snapshot)
             .padding(.horizontal, 20)

@@ -1,11 +1,5 @@
 import Foundation
 
-/// Per-source refresh quota and interval bookkeeping, persisted across launches in `UserDefaults`.
-///
-/// An "attempt" is recorded when a network request starts, before its outcome is known: successes,
-/// failures, timeouts, offline errors, decoding errors, and cancelled requests all count. The
-/// rolling window is stricter than a calendar day. `lastSuccess` only moves on a completed,
-/// persisted refresh and drives the 6-hour Discover TTL and the "更新于" label.
 @MainActor
 final class RefreshLedger {
     static let maxAttemptsPerRollingWindow = 4
@@ -22,7 +16,6 @@ final class RefreshLedger {
         self.dateProvider = dateProvider
     }
 
-    /// Why a new network attempt is not allowed right now, or `nil` when it is allowed.
     func nextAttemptBlock(for source: JobIntakeMethod) -> RefreshOutcome.SkipReason? {
         let attempts = activeAttempts(for: source)
         if attempts.count >= Self.maxAttemptsPerRollingWindow {
@@ -35,7 +28,6 @@ final class RefreshLedger {
         return nil
     }
 
-    /// Call immediately before starting the request so cancelled attempts still consume quota.
     func recordAttempt(for source: JobIntakeMethod) {
         let now = dateProvider.now
         var attempts = activeAttempts(for: source, at: now)
@@ -46,7 +38,6 @@ final class RefreshLedger {
         )
     }
 
-    /// Call only after every draft was persisted; failures never move the successful-refresh time.
     func recordSuccess(for source: JobIntakeMethod) {
         userDefaults.set(dateProvider.now.timeIntervalSince1970, forKey: lastSuccessKey(for: source))
     }
@@ -57,7 +48,6 @@ final class RefreshLedger {
         return Date(timeIntervalSince1970: interval)
     }
 
-    /// Clears every source's attempts and success time (used by the debug clear-data action).
     func reset() {
         for source in JobIntakeMethod.allCases {
             userDefaults.removeObject(forKey: attemptsKey(for: source))

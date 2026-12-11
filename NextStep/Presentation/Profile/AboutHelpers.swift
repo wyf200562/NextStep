@@ -1,6 +1,5 @@
 import Foundation
 
-/// Bundle metadata and external links shown on the 关于 page.
 nonisolated enum AppInfo {
     static let githubURL = URL(string: "https://github.com/wyf200562/NextStep")!
 
@@ -14,7 +13,6 @@ nonisolated enum AppInfo {
         bundleString(forKey: "CFBundleVersion") ?? "—"
     }
 
-    /// e.g. `1.0（1）`.
     static var versionDisplayText: String {
         "\(version)（\(build)）"
     }

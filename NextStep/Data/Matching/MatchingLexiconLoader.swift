@@ -1,6 +1,5 @@
 import Foundation
 
-/// Why the bundled matching lexicons could not be loaded.
 nonisolated enum MatchingLexiconError: Error, Equatable {
     case missingResource(String)
     case unreadableResource(String)
@@ -9,10 +8,6 @@ nonisolated enum MatchingLexiconError: Error, Equatable {
     case duplicateID(resource: String, id: String)
 }
 
-/// Loads the bundled skill, role-direction, and location dictionaries.
-///
-/// The loader is injectable with a `Bundle` or explicit URLs so tests stay hermetic. A loading
-/// failure surfaces as a typed error; the composition root turns it into "matching unavailable".
 nonisolated struct MatchingLexiconLoader: Sendable {
     let skillLexiconURL: URL?
     let roleDirectionURL: URL?
@@ -35,7 +30,6 @@ nonisolated struct MatchingLexiconLoader: Sendable {
         self.locationURL = locationURL
     }
 
-    /// Loads all three dictionaries from the injected URLs.
     func load() throws -> MatchingLexicon {
         let skillLexiconData = try Self.data(at: skillLexiconURL, resource: "SkillLexicon")
         let roleDirectionData = try Self.data(at: roleDirectionURL, resource: "RoleDirectionLexicon")
@@ -47,7 +41,6 @@ nonisolated struct MatchingLexiconLoader: Sendable {
         )
     }
 
-    /// Builds the full lexicon from in-memory data without touching the file system.
     static func makeLexicon(
         skillLexiconData: Data,
         roleDirectionData: Data,

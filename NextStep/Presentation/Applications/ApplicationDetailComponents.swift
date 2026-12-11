@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Compact match summary under an application's associated posting (recomputed, never persisted).
 struct CompactMatchSummary: View {
     let match: MatchResult
 

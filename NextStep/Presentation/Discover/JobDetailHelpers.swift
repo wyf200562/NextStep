@@ -1,22 +1,15 @@
 import Foundation
 
-/// Whether a highlighted JD range matched a profile skill or is a required skill the profile lacks.
 nonisolated enum JDHighlightKind: Sendable, Equatable {
     case matched
     case missing
 }
 
-/// One contiguous run of JD text. `kind == nil` means plain, unhighlighted text.
 nonisolated struct JDHighlightSegment: Sendable, Equatable {
     let text: String
     let kind: JDHighlightKind?
 }
 
-/// Builds non-overlapping, longest-first JD highlight segments for the detail screen.
-///
-/// The highlighter is pure and display-only: it never mutates or persists the JD. Matching aliases
-/// are searched case-insensitively using the same ASCII word-boundary rule as the matching engine,
-/// so `Swift` never highlights inside `SwiftUI` while a longer alias can still win.
 nonisolated enum JDHighlighter {
     private struct Candidate {
         let range: Range<String.Index>
@@ -26,7 +19,6 @@ nonisolated enum JDHighlighter {
         let offsetStart: Int
     }
 
-    /// Canonical names plus aliases carried by the match result itself.
     static func aliases(for skills: [Skill]) -> [String] {
         var result: [String] = []
         var seen: Set<String> = []
@@ -40,7 +32,6 @@ nonisolated enum JDHighlighter {
         return result
     }
 
-    /// Splits `text` into plain and highlighted runs. Returns no segments for empty text.
     static func segments(
         text: String,
         matchedAliases: [String],
@@ -59,8 +50,6 @@ nonisolated enum JDHighlighter {
             return [JDHighlightSegment(text: text, kind: nil)]
         }
 
-        // Longest first; ties resolve by start, then matched over missing, then alias, so the
-        // selection is deterministic even if two skills share an alias.
         candidates.sort { lhs, rhs in
             if lhs.length != rhs.length { return lhs.length > rhs.length }
             if lhs.offsetStart != rhs.offsetStart { return lhs.offsetStart < rhs.offsetStart }

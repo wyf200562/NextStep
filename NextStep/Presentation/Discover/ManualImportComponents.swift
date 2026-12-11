@@ -1,8 +1,5 @@
 import SwiftUI
 
-/// The paste-a-JD form that `ManualImportView` presents: fields, inline validation and the save
-/// button. It reads the screen's `ManualImportViewModel`; the screen owns the sheet chrome.
-
 struct ManualImportForm: View {
     @Bindable var viewModel: ManualImportViewModel
     let onSaved: (UUID) -> Void

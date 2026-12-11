@@ -1,20 +1,13 @@
 import Foundation
 
-/// The repository as files on disk, reached from `#filePath`.
-///
-/// The convention checks read source and docs instead of exercising the app, so they live in
-/// the test target — the only place a violation fails a build — and find everything through
-/// `#filePath`, this file's compile-time path.
 enum RepositoryTree {
     static let root = URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent()   // Conventions/
-        .deletingLastPathComponent()   // NextStepTests/
-        .deletingLastPathComponent()   // repo root
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
 
-    /// The app target's source root: a doc's `Domain/` means `NextStep/Domain/`.
     static let app = root.appending(path: "NextStep")
 
-    /// The presentation layer's directory: a doc's `Discover/` means `Presentation/Discover/`.
     static let presentation = "Presentation"
 
     static func isDirectory(_ url: URL) -> Bool {
@@ -57,9 +50,6 @@ enum RepositoryTree {
             .map { (number: $0.offset + 1, text: String($0.element)) }
     }
 
-    /// A path named in a doc resolves against three bases, in the order the docs actually use
-    /// them: the doc's own directory (markdown links), the repo root (`docs/adr/`), then the
-    /// source root (the design docs write `Domain/` meaning `NextStep/Domain/`).
     static func resolves(_ path: String, namedIn doc: URL, directory: Bool) -> Bool {
         let candidates = [
             doc.deletingLastPathComponent().appending(path: path),

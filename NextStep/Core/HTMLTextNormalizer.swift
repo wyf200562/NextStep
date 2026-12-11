@@ -1,10 +1,5 @@
 import Foundation
 
-/// Converts an HTML fragment into readable plain text.
-///
-/// Shared by the Remotive job source and the matching pipeline. It deliberately avoids a
-/// third-party parser: scripts and styles are dropped, block boundaries become newlines, tags are
-/// removed, common entities are decoded, and whitespace is collapsed.
 nonisolated enum HTMLTextNormalizer {
     static func plainText(from html: String) -> String {
         guard html.contains("<") || html.contains("&") else { return html }

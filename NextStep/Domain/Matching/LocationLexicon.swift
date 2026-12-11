@@ -1,29 +1,22 @@
 import Foundation
 import os
 
-/// A country, region, or remote-work area recognized in location text.
 nonisolated struct LocationRegion: Sendable, Equatable, Identifiable {
     let id: String
     let name: String
-    /// Normalized, lowercase aliases in English and Chinese.
     let aliases: [String]
-    /// Broader region that contains this one, if any (for example China within Asia).
     let parentID: String?
 }
 
-/// A normalized location alias and its region.
 nonisolated struct LocationAlias: Sendable, Equatable {
     let alias: String
     let regionID: String
 }
 
-/// Data-driven location lexicon.
 nonisolated struct LocationLexicon: Sendable, Equatable {
-    /// The region id reserved for remote/worldwide work.
     static let remoteRegionID = "remote"
 
     let regions: [LocationRegion]
-    /// Normalized aliases sorted longest-first with dictionary-order tie-breaking.
     let aliasesInScanOrder: [LocationAlias]
 
     private let regionsByID: [String: LocationRegion]
@@ -95,7 +88,6 @@ nonisolated struct LocationLexicon: Sendable, Equatable {
         regionsByID[id]
     }
 
-    /// Every region with at least one alias appearing in the text.
     func regionIDs(in text: String) -> Set<String> {
         let normalized = TextNormalizer.normalize(text)
         guard !normalized.isEmpty else { return [] }
@@ -119,9 +111,6 @@ nonisolated struct LocationLexicon: Sendable, Equatable {
         return false
     }
 
-    /// Whether two regions overlap by identity or ancestor/descendant containment.
-    ///
-    /// Siblings such as US and Canada do not match each other through their common parent.
     func related(_ lhs: String, _ rhs: String) -> Bool {
         lhs == rhs || isAncestor(lhs, of: rhs) || isAncestor(rhs, of: lhs)
     }

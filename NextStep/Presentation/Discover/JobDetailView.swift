@@ -1,11 +1,5 @@
 import SwiftUI
 
-
-/// Job detail: header facts, plain-text JD, source/backlink, and the import CTA.
-///
-/// Match explanation (gate, score hero, skills, JD highlighting) is ticket 22; the insertion point
-/// between the header and the JD is marked below. Navigation stays in this view: the ViewModel only
-/// returns application ids and the router performs cross-tab pushes.
 struct JobDetailView: View {
     @Environment(AppContainer.self) private var container
 
@@ -97,7 +91,6 @@ struct JobDetailView: View {
         }
     }
 
-    /// JD highlighting is display-only and only exists when a match result was computed.
     private func jdHighlightSegments(
         _ job: JobPosting,
         viewModel: JobDetailViewModel

@@ -1,11 +1,5 @@
 import Foundation
 
-/// Finds textual phrases in the original text at ASCII word boundaries.
-///
-/// An ASCII alphanumeric edge must not sit next to another ASCII alphanumeric character, so
-/// `swift` never matches inside `swiftui`; non-ASCII characters, Chinese included, count as
-/// boundaries. Searches can ignore case without normalizing the text, so callers keep the
-/// original ranges for display.
 nonisolated enum WordBoundarySearch {
     static func contains(
         _ phrase: String,
@@ -15,7 +9,6 @@ nonisolated enum WordBoundarySearch {
         !occurrences(of: phrase, in: text, ignoringCase: ignoringCase).isEmpty
     }
 
-    /// Non-overlapping occurrences of `phrase` in `text`.
     static func occurrences(
         of phrase: String,
         in text: String,

@@ -83,7 +83,6 @@ struct ApplicationEditorViewModelTests {
         #expect(fake.createCalls.count == 1)
         #expect(fake.createCalls.first?.draft.jobURL == URL(string: "https://example.com/jobs/7"))
 
-        // A forgotten https:// prefix completes instead of failing validation.
         viewModel.jobURLText = "example.com/jobs/8"
         viewModel.save()
 
@@ -158,7 +157,6 @@ struct ApplicationEditorViewModelTests {
         wishlist.save()
 
         #expect(wishlist.showsStatusDate == false)
-        // Wishlist passes nil; the repository stamps its own now (pinned in ApplicationRepositoryTests).
         #expect(wishlistFake.createCalls.first?.statusDate == nil)
 
         let appliedFake = FakeApplicationRepository()
@@ -325,7 +323,6 @@ struct ApplicationEditorViewModelTests {
         viewModel.locationText = " 北京 "
         viewModel.notesText = " 改了备注 "
         viewModel.jobURLText = " https://example.com/jobs/7 "
-        // The status picker is hidden in edit mode; even if it changes, save must ignore it.
         viewModel.initialStatus = .offer
 
         viewModel.save()

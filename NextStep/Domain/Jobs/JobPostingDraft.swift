@@ -1,9 +1,5 @@
 import Foundation
 
-/// A non-persisted job posting produced by a `JobSource`.
-///
-/// Fields mirror `JobPosting` minus the local primary key, `createdAt`, and relationships.
-/// Normalization (trimming, HTML-to-text, date parsing) happens in the source, not the repository.
 nonisolated struct JobPostingDraft: Sendable, Equatable {
     let identityKey: String
     let intakeMethod: JobIntakeMethod
@@ -14,7 +10,6 @@ nonisolated struct JobPostingDraft: Sendable, Equatable {
     let jobURL: URL?
     let location: String?
     let jobType: JobType?
-    /// The source's job-type text when it resolves to no `JobType`; stored and shown verbatim.
     let unclassifiedJobTypeText: String?
     let tags: [String]
     let publishedAt: Date?

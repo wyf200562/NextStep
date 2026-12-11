@@ -1,24 +1,19 @@
 import Foundation
 import os
 
-/// A job-direction family such as iOS/mobile, backend, or design.
 nonisolated struct DirectionFamily: Sendable, Equatable, Identifiable {
     let id: String
     let name: String
-    /// Normalized, lowercase aliases in English and Chinese.
     let aliases: [String]
 }
 
-/// A normalized direction alias and its family.
 nonisolated struct DirectionAlias: Sendable, Equatable {
     let alias: String
     let directionID: String
 }
 
-/// Data-driven role-direction lexicon used to recognize target directions and "other" directions.
 nonisolated struct RoleDirectionLexicon: Sendable, Equatable {
     let directions: [DirectionFamily]
-    /// Normalized aliases sorted longest-first with dictionary-order tie-breaking.
     let aliasesInScanOrder: [DirectionAlias]
 
     private let directionsByID: [String: DirectionFamily]
@@ -65,7 +60,6 @@ nonisolated struct RoleDirectionLexicon: Sendable, Equatable {
         directionsByID[id]
     }
 
-    /// Every family with at least one alias appearing in the text.
     func directionIDs(in text: String) -> Set<String> {
         let normalized = TextNormalizer.normalize(text)
         guard !normalized.isEmpty else { return [] }
@@ -79,7 +73,6 @@ nonisolated struct RoleDirectionLexicon: Sendable, Equatable {
         return result
     }
 
-    /// The first family in dictionary order whose alias appears in a target role.
     func directionID(forTargetRole text: String) -> String? {
         let matched = directionIDs(in: text)
         return directions.first { matched.contains($0.id) }?.id

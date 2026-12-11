@@ -1,26 +1,11 @@
 import Foundation
 import Testing
 
-/// `Presentation/` has one level of folders and one shape of file: a screen is a folder, and inside
-/// it a screen contributes up to four pieces named after it — `XView.swift`, `XViewModel.swift`,
-/// `XComponents.swift`, `XHelpers.swift`. What more than one screen reads lives in `Common/`.
-/// `docs/design/architecture.md` states the rule; this makes the mechanical half of it fail a build
-/// instead of a review.
-///
-/// What this cannot see: types nested inside another type, names that appear only in strings, and
-/// members added by an `extension` (an extension's home follows its type, not its own file). It
-/// catches a whole file in the wrong place, which is the failure the rule is about — not an exact
-/// dependency graph.
-///
-/// No `@testable import NextStep`: these read the source tree, not the module.
 @Suite("Presentation layout")
 struct PresentationLayoutTests {
     private static let layerRoot = RepositoryTree.app.appending(path: RepositoryTree.presentation)
     private static let common = "Common"
 
-    /// The four pieces a screen contributes, plus the shells that carry no UI of their own: the tab
-    /// that owns the navigation stack, the route enum it pushes, the sheets reached from elsewhere,
-    /// and the one UIKit screen.
     private enum Piece: String, CaseIterable {
         case viewModel = "ViewModel"
         case components = "Components"
@@ -31,7 +16,6 @@ struct PresentationLayoutTests {
         case sheet = "Sheet"
         case route = "Route"
 
-        /// The pieces that only exist as part of a screen, and so need that screen's `XView.swift`.
         var needsItsView: Bool {
             switch self {
             case .viewModel, .components, .helpers: true
@@ -45,7 +29,6 @@ struct PresentationLayoutTests {
         let piece: Piece
     }
 
-    /// A screen is a folder; `Common/` is not one.
     private var screenFolders: [String] {
         let entries = (try? FileManager.default.contentsOfDirectory(
             at: Self.layerRoot, includingPropertiesForKeys: nil)) ?? []
@@ -72,7 +55,6 @@ struct PresentationLayoutTests {
         files(in: Self.layerRoot.appending(path: screen))
     }
 
-    /// `DiscoverView.swift` → (`Discover`, `.view`). `nil` when the name is not a piece at all.
     private func pieceFile(_ url: URL, in screen: String) -> PieceFile? {
         let name = url.deletingPathExtension().lastPathComponent
         for piece in Piece.allCases where name.hasSuffix(piece.rawValue) {
@@ -85,8 +67,6 @@ struct PresentationLayoutTests {
 
     // MARK: - The shape
 
-    /// The layer root is not a shelf: a cross-screen piece lives in `Common/`, a single-screen one in
-    /// that screen's folder. A loose `.swift` at the root is a file whose home nobody decided.
     @Test func theLayerRootHoldsFoldersOnly() {
         let entries = (try? FileManager.default.contentsOfDirectory(
             at: Self.layerRoot, includingPropertiesForKeys: nil)) ?? []
@@ -97,8 +77,6 @@ struct PresentationLayoutTests {
         }
     }
 
-    /// Four pieces or a shell, nothing else. A name that fits none of them is a file whose role
-    /// nobody can name — the kind that starts as a helper and ends as a junk drawer.
     @Test func everyFileInAScreenIsOneOfTheFourPieces() {
         for screen in screenFolders {
             for file in files(inScreen: screen) where pieceFile(file, in: screen) == nil {
@@ -111,11 +89,6 @@ struct PresentationLayoutTests {
         }
     }
 
-    /// `XComponents.swift` with no `XView.swift` is an orphan: it was named for a screen that has no
-    /// file. The reverse — a view with neither — is fine; a small screen has nothing to move out.
-    ///
-    /// The one UIKit screen has no `XView.swift`: its entry point is `StatusHistorySheet`, so a sheet
-    /// counts as the main file of its own pieces.
     @Test func everyPieceHasItsView() {
         for screen in screenFolders {
             let names = Set(files(inScreen: screen).map { $0.deletingPathExtension().lastPathComponent })
@@ -128,8 +101,6 @@ struct PresentationLayoutTests {
         }
     }
 
-    /// The file name is the type name, so `grep -l DiscoverViewModel` finds the file rather than a
-    /// needle in a folder. Renaming a type without its file leaves both lying.
     @Test func theFileNameIsTheTypeName() {
         for screen in screenFolders {
             for file in files(inScreen: screen) {
@@ -148,8 +119,6 @@ struct PresentationLayoutTests {
 
     // MARK: - The pieces
 
-    /// A screen that grows gets more pieces, not more types. A `private struct …: View` inside the
-    /// screen file is a component someone did not move: it belongs in `XComponents.swift`.
     @Test func noViewIsWrittenInlineInTheScreenFile() {
         let pattern = #"(?m)^private struct \w+(?:<[^>]*>)?: View\b"#
         for screen in screenFolders {
@@ -166,7 +135,6 @@ struct PresentationLayoutTests {
         }
     }
 
-    /// One screen file, one `View` type. A second one is a component that reached for the wrong file.
     @Test func theScreenFileHoldsOneView() {
         let pattern = #"(?m)^(?:@\w+\s+)?struct \w+(?:<[^>]*>)?: View\b"#
         for screen in screenFolders {
@@ -183,8 +151,6 @@ struct PresentationLayoutTests {
         }
     }
 
-    /// State has one home. A `@Observable` in `XComponents.swift` is a view model that lost its file,
-    /// and the next reader will not find it where the name says it is.
     @Test func theComponentsFileHoldsNoViewModel() {
         for screen in screenFolders {
             for file in files(inScreen: screen) where pieceFile(file, in: screen)?.piece == .components {
@@ -201,11 +167,6 @@ struct PresentationLayoutTests {
 
     // MARK: - Common
 
-    /// `Common/` is for what more than one screen reads. A file there that a single screen touches is
-    /// a piece that never left home — `Shared/` was this failure wearing a folder name.
-    ///
-    /// The count is screens, not folders: `DateFormatting` is read by Discover, Applications and
-    /// Overview, so a folder count would send it home even though several screens use it.
     @Test func commonHoldsOnlyWhatMoreThanOneScreenUses() {
         for file in commonFiles {
             let types = declaredTypes(in: file)
@@ -224,14 +185,6 @@ struct PresentationLayoutTests {
         }
     }
 
-    /// The mirror: a screen folder keeps what its own screen composes. A type two screens read is a
-    /// common piece and belongs in `Common/`.
-    ///
-    /// Navigation is not composition. A screen reached from two places (`ApplicationDetailView` is
-    /// pushed by both tabs, `StatusHistorySheet` is opened from the detail) is still one screen, and
-    /// a view model follows the screen that owns it, so those names are skipped. What is left — not
-    /// an entry point, not a view model, read by two screens — has no screen of its own, which is
-    /// exactly the shape of a piece that belongs in `Common/`.
     @Test func aScreenFolderKeepsOnlyWhatItsOwnScreenComposes() {
         let skipped = { (name: String) in
             ["View", "Sheet", "Controller"].contains { name.hasSuffix($0) } || name.hasSuffix("ViewModel")
@@ -253,8 +206,6 @@ struct PresentationLayoutTests {
 
     // MARK: - Reading the files
 
-    /// Top-level declarations only: a `struct` at column zero, optionally behind modifiers. Nesting
-    /// is excluded by the anchor.
     private func declaredTypes(in file: URL) -> [String] {
         guard let body = try? String(contentsOf: file, encoding: .utf8) else { return [] }
         let pattern = #"(?m)^(?:@[A-Za-z]+\s+)?(?:nonisolated\s+)?(?:public\s+|internal\s+|private\s+|fileprivate\s+|final\s+)*(?:struct|enum|class|actor)\s+([A-Za-z_][A-Za-z0-9_]*)"#

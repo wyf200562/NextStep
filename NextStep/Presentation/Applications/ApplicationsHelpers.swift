@@ -1,15 +1,8 @@
 import Foundation
 
-/// The derived, read-only state of the application list.
-///
-/// Applications are fetched with `@Query`; this snapshot applies the filter, ordering, and summary
-/// rules so the view stays free of business logic. `now` and `calendar` are injected to keep the
-/// upcoming window and node ordering deterministic in tests.
 struct ApplicationListSnapshot {
     struct Row: Identifiable {
         let application: Application
-        /// The single node for this row, derived from the deadline (ADR-0005). nil when there is
-        /// nothing to show — no deadline, or an ended status.
         let node: ApplicationNode?
 
         var id: UUID { application.id }
@@ -75,8 +68,6 @@ enum ApplicationListBuilder {
 
     // MARK: - Ordering
 
-    /// Rows with a node come first: upcoming nodes by date ascending, then overdue nodes by date
-    /// descending (most recently missed first). Node-less rows follow, latest modification first.
     private static func upcomingFirst(
         _ lhs: ApplicationListSnapshot.Row,
         _ rhs: ApplicationListSnapshot.Row

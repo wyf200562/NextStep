@@ -2,7 +2,6 @@ import Foundation
 import os
 import SwiftData
 
-/// SwiftData implementation of the single-profile seam.
 @MainActor
 final class SwiftDataUserProfileRepository: UserProfileRepository {
     private let context: ModelContext

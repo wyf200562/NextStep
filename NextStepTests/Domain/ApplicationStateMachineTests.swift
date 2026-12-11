@@ -2,10 +2,6 @@ import Foundation
 import Testing
 @testable import NextStep
 
-/// Table-driven coverage of the spec §2 status transition table.
-///
-/// The expected sets below are transcribed from the spec, not derived from the implementation, so
-/// the tests fail if the transition table drifts in either direction.
 @Suite("ApplicationStateMachine")
 struct ApplicationStateMachineTests {
     nonisolated struct Transition: Sendable, CustomTestStringConvertible {
@@ -15,7 +11,6 @@ struct ApplicationStateMachineTests {
         var testDescription: String { "\(from.rawValue)→\(to.rawValue)" }
     }
 
-    /// Normal (non-reopen) transitions from spec §2. Terminal states have no normal exits.
     private static let normalTransitions: [ApplicationStatus: Set<ApplicationStatus>] = [
         .wishlist: [.applied, .withdrawn],
         .applied: [.wishlist, .oa, .interview, .offer, .rejected, .withdrawn],
@@ -26,7 +21,6 @@ struct ApplicationStateMachineTests {
         .withdrawn: [],
     ]
 
-    /// Reopen transitions from spec §2. Only terminated states can be reopened.
     private static let reopenTransitions: [ApplicationStatus: Set<ApplicationStatus>] = [
         .wishlist: [],
         .applied: [],
@@ -37,7 +31,6 @@ struct ApplicationStateMachineTests {
         .withdrawn: [.wishlist, .applied, .oa, .interview, .offer],
     ]
 
-    /// Backward moves among active states that the UI must confirm.
     private static let backwardActiveTransitions: Set<TransitionKey> = [
         TransitionKey(from: .applied, to: .wishlist),
         TransitionKey(from: .oa, to: .wishlist),
@@ -126,7 +119,6 @@ struct ApplicationStateMachineTests {
         #expect(ApplicationStateMachine.reopenTargets(from: .rejected) == [.applied, .oa, .interview, .offer])
         #expect(ApplicationStateMachine.reopenTargets(from: .withdrawn) == [.wishlist, .applied, .oa, .interview, .offer])
 
-        // Reopen targets are valid and confirmed.
         for target in ApplicationStateMachine.reopenTargets(from: .rejected) {
             #expect(ApplicationStateMachine.isValidTransition(from: .rejected, to: target))
             #expect(ApplicationStateMachine.requiresConfirmation(from: .rejected, to: target))
@@ -136,7 +128,6 @@ struct ApplicationStateMachineTests {
             #expect(ApplicationStateMachine.requiresConfirmation(from: .withdrawn, to: target))
         }
 
-        // Not every status is a reopen target.
         #expect(!ApplicationStateMachine.isValidTransition(from: .rejected, to: .wishlist))
         #expect(!ApplicationStateMachine.isValidTransition(from: .rejected, to: .rejected))
         #expect(!ApplicationStateMachine.isValidTransition(from: .rejected, to: .withdrawn))

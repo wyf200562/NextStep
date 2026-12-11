@@ -8,10 +8,7 @@ nonisolated struct ResolvedProfile: Sendable, Equatable {
     let timeZoneIdentifier: String?
 }
 
-/// Entry points are `@MainActor` only because they read `@Model` stored properties, which the macro
-/// isolates to the main actor; the computation itself is pure and synchronous.
 nonisolated struct MatchingEngine: Sendable {
-    // The profile gate lives here so `MatchService` and direct callers share one rule.
     static let minimumResolvableSkills = 3
 
     private static let partialDirectionScore = 15
@@ -22,7 +19,6 @@ nonisolated struct MatchingEngine: Sendable {
     private static let unknownJobTypeScore = 5
     private static let nonInternshipJobTypeScore = 0
 
-    /// The profile gate's skill half: the distinct lexicon skills named in `skills`.
     func resolvableSkillIDs(for skills: [String], in lexicon: SkillLexicon) -> Set<SkillID> {
         var skillIDs: Set<SkillID> = []
         for rawName in skills {
@@ -161,8 +157,6 @@ nonisolated struct MatchingEngine: Sendable {
         )
     }
 
-    /// No profile gate and no skill scan. A missing profile or lexicon degrades to the job-type and
-    /// title rule only; location is passed rather than guessed.
     @MainActor
     func eligibility(
         profile: UserProfile?,

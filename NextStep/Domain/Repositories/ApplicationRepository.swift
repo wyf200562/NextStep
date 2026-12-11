@@ -1,10 +1,5 @@
 import Foundation
 
-/// The single write entry for tracked applications.
-///
-/// Status changes are validated by `ApplicationStateMachine`, update `Application.status` and
-/// `lastModifiedAt`, and append a `StatusChange` in the same operation. `statusChanges(for:)`
-/// returns records sorted by `changedAt` descending with `id` as the tie-breaker.
 @MainActor
 protocol ApplicationRepository: AnyObject {
     func allApplications() throws -> [Application]

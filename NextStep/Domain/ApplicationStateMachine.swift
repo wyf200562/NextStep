@@ -9,15 +9,12 @@ nonisolated struct ApplicationTransitionError: Error, Equatable, Sendable {
     }
 }
 
-/// The single home of the legal-change table; `changeStatus` and the status-change sheet both
-/// consume it, so the table is never duplicated outside this type.
 nonisolated enum ApplicationStateMachine {
     private struct Transition: Hashable {
         let from: ApplicationStatus
         let to: ApplicationStatus
     }
 
-    /// The spec §2 table's normal moves.
     private static let normalTransitions: [ApplicationStatus: Set<ApplicationStatus>] = [
         .wishlist: [.applied, .withdrawn],
         .applied: [.wishlist, .oa, .interview, .offer, .rejected, .withdrawn],
@@ -38,7 +35,6 @@ nonisolated enum ApplicationStateMachine {
         .withdrawn: [.wishlist, .applied, .oa, .interview, .offer],
     ]
 
-    /// Backward moves between active states that require a second confirmation.
     private static let backwardActiveTransitions: Set<Transition> = [
         Transition(from: .applied, to: .wishlist),
         Transition(from: .oa, to: .wishlist),

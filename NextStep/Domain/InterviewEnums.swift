@@ -1,6 +1,5 @@
 import Foundation
 
-/// The medium of an interview round.
 nonisolated enum InterviewFormat: String, CaseIterable, Identifiable, Sendable {
     case phone = "phone"
     case video = "video"
@@ -19,7 +18,6 @@ nonisolated enum InterviewFormat: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// The outcome of an interview round. A failed round never changes the application status automatically.
 nonisolated enum InterviewResult: String, CaseIterable, Identifiable, Sendable {
     case pending = "pending"
     case passed = "passed"

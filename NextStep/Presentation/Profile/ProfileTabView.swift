@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// 我的 tab root. Owns the `ProfileViewModel` so leaving the tab with unsaved edits can ask for
-/// confirmation before the draft is discarded.
 struct ProfileTabView: View {
     @Environment(AppContainer.self) private var container
     @State private var path: [ProfileRoute] = []
@@ -36,7 +34,6 @@ struct ProfileTabView: View {
             }
         }
         .onChange(of: router.selectedTab) { oldValue, newValue in
-            // The profile is a tab root, so "leaving the editor" means switching tabs.
             guard oldValue == .profile,
                   newValue != .profile,
                   let viewModel,

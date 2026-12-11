@@ -1,13 +1,6 @@
 import SwiftData
 import SwiftUI
 
-/// 概览 tab: the action-first dashboard.
-///
-/// `@Query` fetches applications; the pure `DashboardBuilder` derives today's and the next seven
-/// days' nodes, the progress counts, the overdue count, and the five most recently updated
-/// applications. The board itself is `DashboardView`, which takes that snapshot as its only input;
-/// this page owns the data source, the chrome, and the empty state.
-/// No ViewModel lives here — every action is a router call or the shared editor sheet.
 struct OverviewView: View {
     @Environment(AppContainer.self) private var container
     @Query private var applications: [Application]

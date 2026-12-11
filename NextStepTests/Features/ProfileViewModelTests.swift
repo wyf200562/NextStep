@@ -348,7 +348,6 @@ struct ProfileViewModelTests {
 
     @MainActor
     private struct Fixture {
-        /// Keeps the in-memory container alive for the whole test; a `ModelContext` alone does not.
         let container: ModelContainer
         let repository: SwiftDataUserProfileRepository
     }

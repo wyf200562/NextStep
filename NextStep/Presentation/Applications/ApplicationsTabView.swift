@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// 申请 tab root. Owns its navigation path and the list filter; the router only queues requests.
 struct ApplicationsTabView: View {
     @Environment(AppContainer.self) private var container
     @State private var path: [ApplicationsRoute] = []

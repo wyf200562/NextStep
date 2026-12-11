@@ -2,8 +2,6 @@ import os
 import SwiftData
 import SwiftUI
 
-
-/// The pushed 关于 page: version, Remotive data-source attribution, and the project link.
 struct AboutView: View {
     var body: some View {
         List {

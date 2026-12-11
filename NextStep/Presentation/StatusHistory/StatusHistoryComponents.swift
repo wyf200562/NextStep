@@ -1,7 +1,5 @@
 import UIKit
 
-/// Displays one status-history row. The cell only assigns pre-formatted text; all business
-/// formatting lives in `StatusHistoryRowModel`.
 @MainActor
 final class StatusHistoryCell: UITableViewCell {
     static let reuseIdentifier = "StatusHistoryCell"

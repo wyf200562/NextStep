@@ -1,10 +1,6 @@
 import Foundation
 import SwiftData
 
-/// The single local user profile used for matching.
-///
-/// `skills` stores canonical skill names from the bundled skill dictionary, without proficiency.
-/// The repository guarantees a single profile via fetch-or-create.
 @Model
 final class UserProfile {
     var id: UUID

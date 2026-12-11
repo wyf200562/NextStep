@@ -1,7 +1,6 @@
 import SwiftData
 import SwiftUI
 
-/// Multi-select skill picker: search, categories, canonical names, checkmarks, and a live count.
 struct SkillPickerView: View {
     @Bindable var viewModel: ProfileViewModel
     @Environment(\.dismiss) private var dismiss
@@ -103,4 +102,3 @@ struct SkillPickerView: View {
     )
     .modelContainer(container.modelContainer)
 }
-

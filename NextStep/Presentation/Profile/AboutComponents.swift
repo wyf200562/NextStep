@@ -1,14 +1,7 @@
 import os
 import SwiftUI
 
-/// The `#if DEBUG` section behind 「清空演示数据」. It reads the container directly, which is why it
-/// is the one piece of the about screen that only exists in debug builds.
-
 #if DEBUG
-/// Debug-only destructive action so the golden path can be demonstrated repeatedly.
-///
-/// Release builds compile this section out, which is why the container environment is only read
-/// inside the `#if DEBUG` view.
 struct DebugDemoDataSection: View {
     @Environment(AppContainer.self) private var container
     @State private var isConfirming = false

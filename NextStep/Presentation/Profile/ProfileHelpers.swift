@@ -1,7 +1,5 @@
 import Foundation
 
-/// Editable snapshot of the single `UserProfile`. `skills` holds canonical `Skill.name` values only;
-/// the dates and the graduation year are display-only and never feed the match score.
 nonisolated struct ProfileDraft: Equatable, Sendable {
     var skills: [String] = []
     var targetRoles: [String] = []

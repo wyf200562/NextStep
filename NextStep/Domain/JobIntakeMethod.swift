@@ -1,8 +1,5 @@
 import Foundation
 
-/// How a `JobPosting` entered this device.
-///
-/// Raw values are persisted in `JobPosting.intakeMethodRaw` and must stay stable.
 nonisolated enum JobIntakeMethod: String, CaseIterable, Identifiable, Sendable {
     case remotive = "remotive"
     case manual = "manual"

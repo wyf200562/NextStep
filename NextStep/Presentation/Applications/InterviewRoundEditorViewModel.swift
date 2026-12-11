@@ -1,11 +1,6 @@
 import Foundation
 import Observation
 
-/// Owns the interview-round form draft in both create and edit modes.
-///
-/// This ViewModel holds no repository: saving is an intent on `ApplicationDetailViewModel`, which
-/// remains the owner of the mark-as-interview prompt. Here we only derive the scheduled instant and
-/// the unsaved-changes signal used to confirm discarding edits.
 @Observable
 @MainActor
 final class InterviewRoundEditorViewModel {
@@ -36,7 +31,6 @@ final class InterviewRoundEditorViewModel {
     var notes = ""
     var result: InterviewResult = .pending
 
-    /// Create mode: today at 09:00, video, pending.
     init(dateProvider: any DateProvider) {
         let calendar = dateProvider.calendar
         let today = calendar.startOfDay(for: dateProvider.now)
@@ -63,7 +57,6 @@ final class InterviewRoundEditorViewModel {
         )
     }
 
-    /// Edit mode: prefills every field from the round.
     init(dateProvider: any DateProvider, round: InterviewRound) {
         let calendar = dateProvider.calendar
         let day = calendar.startOfDay(for: round.scheduledAt)
@@ -96,7 +89,6 @@ final class InterviewRoundEditorViewModel {
         return false
     }
 
-    /// The chosen day plus the chosen hour/minute, in the injected calendar.
     var scheduledAt: Date {
         var components = calendar.dateComponents([.year, .month, .day], from: scheduledDay)
         let time = calendar.dateComponents([.hour, .minute], from: scheduledTime)
@@ -106,7 +98,6 @@ final class InterviewRoundEditorViewModel {
         return calendar.date(from: components) ?? scheduledDay
     }
 
-    /// True when dismissing the form would lose user input.
     var hasUnsavedChanges: Bool {
         currentDraft != initialDraft
     }
