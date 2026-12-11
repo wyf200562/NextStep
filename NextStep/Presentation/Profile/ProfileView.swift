@@ -1,10 +1,6 @@
 import SwiftData
 import SwiftUI
 
-/// The 我的 tab form.
-///
-/// The ViewModel is created and owned by `ProfileTabView` so the tab can confirm before leaving
-/// with unsaved edits. All writes go through `ProfileViewModel` → `UserProfileRepository`.
 struct ProfileView: View {
     @Bindable var viewModel: ProfileViewModel
 

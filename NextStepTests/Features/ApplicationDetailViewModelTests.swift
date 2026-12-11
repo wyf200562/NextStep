@@ -20,7 +20,6 @@ struct ApplicationDetailViewModelTests {
 
     private let applicationID = UUID(uuidString: "00000000-0000-0000-0000-000000000014")!
 
-    /// Independent transcription of the spec §2 targets, in canonical order.
     private nonisolated static let expectedTargets: [ApplicationStatus: [ApplicationStatus]] = [
         .wishlist: [.applied, .withdrawn],
         .applied: [.wishlist, .oa, .interview, .offer, .rejected, .withdrawn],

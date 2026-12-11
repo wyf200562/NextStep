@@ -1,12 +1,6 @@
 import os
 import UIKit
 
-/// The app's only UIKit/MVC screen: a read-only status timeline for one application.
-///
-/// There is no ViewModel. The injected repository is the single data source and the screen never
-/// touches `ModelContext`; ordering (changedAt descending, id tie-break) is provided by the
-/// repository's `statusChanges(for:)`. A fresh controller is created for each sheet presentation, so
-/// reopening after a status change fetches the history again.
 @MainActor
 final class StatusHistoryViewController: UIViewController {
     private nonisolated enum Section: Hashable {

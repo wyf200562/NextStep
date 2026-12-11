@@ -1,10 +1,5 @@
 import SwiftUI
 
-/// Views more than one screen composes: the status badge (application rows and board rows), the score
-/// pill (Discover cards and the detail summary), the skill tag and its flow (job cards, match section,
-/// profile form), and the tag flow layout. Each is a value in, view out.
-
-/// Chinese status badge shared by the list row and the detail header.
 struct ApplicationStatusBadge: View {
     let status: ApplicationStatus
 
@@ -31,7 +26,6 @@ struct ApplicationStatusBadge: View {
     }
 }
 
-/// The small score capsule used by cards and compact summaries.
 struct MatchScorePill: View {
     let text: String
     var tint: Color = .secondary
@@ -48,7 +42,6 @@ struct MatchScorePill: View {
     }
 }
 
-/// Wrapping skill tags plus the compact card's "+N" overflow markers.
 struct MatchSkillTagFlow: View {
     let tags: [SkillTag]
     var extraMatchedCount = 0
@@ -78,7 +71,6 @@ struct MatchSkillTagFlow: View {
     }
 }
 
-/// One matched (green) or missing (red) skill tag.
 struct SkillTagView: View {
     let tag: SkillTag
 
@@ -101,9 +93,6 @@ struct SkillTagView: View {
     }
 }
 
-/// A wrapping row layout for free-text tags and selected skills.
-///
-/// Tags flow left to right and wrap to a new line when the available width is exhausted.
 struct TagFlowLayout: Layout {
     var spacing: CGFloat = 8
     var lineSpacing: CGFloat = 8
@@ -164,7 +153,6 @@ struct TagFlowLayout: Layout {
     }
 }
 
-/// A rounded pill showing one target role, preferred location, or selected skill.
 struct TagPillView: View {
     let title: String
     var onRemove: (() -> Void)?

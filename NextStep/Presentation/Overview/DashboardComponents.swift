@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// One agenda row: day/time, company + node, and the node glyph. Events only ever come from the
-/// deadline, so there is one glyph and no 「已过」 marker — past nodes left the agenda.
 struct DashboardEventRow: View {
     let event: DashboardEvent
     let now: Date
@@ -46,7 +44,6 @@ struct DashboardEventRow: View {
     }
 }
 
-/// One 最近更新 row: company, role, status badge, and last-modified time.
 struct DashboardRecentRow: View {
     let application: Application
 

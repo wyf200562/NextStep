@@ -2,8 +2,6 @@ import Foundation
 import Observation
 import os
 
-/// Presentation state for the "paste a JD" form: field values, inline validation, save lifecycle,
-/// and Chinese error mapping.
 @Observable
 @MainActor
 final class ManualImportViewModel {
@@ -36,14 +34,12 @@ final class ManualImportViewModel {
         fieldErrors[field]
     }
 
-    /// True when leaving now would discard typed or selected content.
     var hasContent: Bool {
         jobType != nil
             || [title, companyName, descriptionPlainText, location, jobURLText, tagsText]
                 .contains { !trimmed($0).isEmpty }
     }
 
-    /// Validates, then imports through the repository. Returns the new posting's id on success.
     func save() async -> UUID? {
         guard !isSaving else { return nil }
         saveErrorMessage = nil
@@ -106,7 +102,6 @@ final class ManualImportViewModel {
             .filter { !$0.isEmpty }
     }
 
-    /// Maps typed failures to the Chinese copy from spec §11; never shows raw errors.
     private static func message(for error: any Error) -> String {
         JobSourceError.message(for: error, fallback: "保存失败，请重试")
     }

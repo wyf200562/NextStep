@@ -1,11 +1,6 @@
 import Foundation
 import os
 
-/// Local implementation of `MatchProviding` used by Discover, JobDetail, ApplicationDetail, and Profile.
-///
-/// Reads the single `UserProfile`, enforces the profile gate, and delegates to the pure
-/// `MatchingEngine`. A missing lexicon or an unreadable profile degrades to `.unavailable` instead
-/// of throwing; results are recomputed on every call and never stored.
 @MainActor
 final class MatchService: MatchProviding {
     private let profileRepository: any UserProfileRepository
@@ -80,7 +75,6 @@ final class MatchService: MatchProviding {
         )
     }
 
-    /// A missing lexicon already degrades eligibility to the job-type rule; a failed read does too.
     private func readableEligibilityProfile() -> UserProfile? {
         guard lexicon != nil else { return nil }
         do {

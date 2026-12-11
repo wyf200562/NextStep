@@ -23,8 +23,6 @@ final class DiscoverViewModel {
     }
 
     enum PasteEntryPlacement {
-        /// Rendering nothing until the first load ends keeps the empty-state card from flashing
-        /// before the spinner.
         case none
         case blocking
         case emptyCard
@@ -46,8 +44,6 @@ final class DiscoverViewModel {
     private(set) var isShowingAllIneligible = false
 
     private(set) var refreshState: RefreshState = .idle
-    /// Mirrors the repository's own record; the repo moves it only on success, so a failed
-    /// refresh re-reads the old value.
     private(set) var lastRefreshAt: Date?
     private(set) var lastRefreshSummary: String?
 
@@ -206,7 +202,6 @@ final class DiscoverViewModel {
         await refresh()
     }
 
-    /// No TTL guard here — the repository still enforces the rolling quota and the 60-second interval.
     func refresh() async {
         guard !isRefreshing else { return }
         refreshState = .refreshing
@@ -267,7 +262,6 @@ final class DiscoverViewModel {
         verdicts = matchProvider.eligibility(jobs: cachedJobs)
     }
 
-    /// Maps typed data-layer failures to the Chinese copy from spec §11; never shows raw errors.
     private static func message(for error: any Error) -> String {
         JobSourceError.message(for: error, fallback: "加载失败，请稍后重试")
     }

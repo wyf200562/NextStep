@@ -1,11 +1,6 @@
 import Foundation
 import os
 
-/// The Remotive public API source.
-///
-/// One `loadJobs()` call issues exactly one request with the injected `JobQuery`, decodes the daily
-/// sample leniently, and returns normalized drafts. It never persists and never throttles; the
-/// repository owns the `RefreshLedger`.
 nonisolated struct RemotiveJobSource: JobSource {
     static let endpoint = URL(string: "https://remotive.com/api/remote-jobs")!
     static let timeoutInterval: TimeInterval = 15
@@ -50,8 +45,6 @@ nonisolated struct RemotiveJobSource: JobSource {
 
         do {
             let payload = try JSONDecoder().decode(RemotiveJobsResponse.self, from: data)
-            // OSLogMessage values cannot be concatenated with `+`, so the summary is a plain
-            // String first and goes into the log as one public interpolation.
             let jobCountText = payload.jobCount.map(String.init) ?? "nil"
             let totalJobCountText = payload.totalJobCount.map(String.init) ?? "nil"
             let summary = "Remotive sample: \(payload.jobs.count) jobs"

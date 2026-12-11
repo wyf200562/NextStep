@@ -1,8 +1,6 @@
 import Foundation
 @testable import NextStep
 
-/// Test double for the application writing seam. It records calls and returns synthetic models, so
-/// ViewModel tests observe behavior without SwiftData.
 @MainActor
 final class FakeApplicationRepository: ApplicationRepository {
     struct CreateCall {
@@ -84,8 +82,6 @@ final class FakeApplicationRepository: ApplicationRepository {
         if let createError {
             throw createError
         }
-        // The real repository stamps its own now when statusDate is nil; the fake has no clock and
-        // nothing asserts this stamp, so a wall-clock stand-in is fine here.
         let stamp = statusDate ?? Date()
         return Application(
             id: createdApplicationID,
@@ -113,7 +109,6 @@ final class FakeApplicationRepository: ApplicationRepository {
         return storedApplications[id]
     }
 
-    /// Applications returned by `applications(for:)`; set by import/dedup tests.
     var applicationsForJob: [Application] = []
     var applicationsForJobError: (any Error)?
 
@@ -196,7 +191,6 @@ final class FakeApplicationRepository: ApplicationRepository {
         )
         application.interviewRounds.append(round)
         round.application = application
-        // Mirrors the real repository: recording a round may move the pointer (ADR-0005 decision 4).
         application.deadline = application.deadlineAfterRecordingRound(at: scheduledAt)
         return round
     }
@@ -228,7 +222,6 @@ final class FakeApplicationRepository: ApplicationRepository {
         round.contact = contact
         round.notes = notes
         round.result = result
-        // Mirrors the real repository: rescheduling may move the pointer (ADR-0005 decision 4).
         if let application = round.application {
             application.deadline = application.deadlineAfterRecordingRound(at: scheduledAt)
         }

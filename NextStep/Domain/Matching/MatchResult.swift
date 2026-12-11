@@ -1,9 +1,7 @@
 import Foundation
 
-/// A skill dictionary id.
 typealias SkillID = String
 
-/// Score band derived from the 0–100 total.
 nonisolated enum MatchBand: String, CaseIterable, Sendable {
     case strong = "strong"
     case medium = "medium"
@@ -18,7 +16,6 @@ nonisolated enum MatchBand: String, CaseIterable, Sendable {
     }
 }
 
-/// Explainability confidence. Empty descriptions or zero identified skills produce `.low`.
 nonisolated enum Confidence: String, CaseIterable, Sendable {
     case high = "high"
     case low = "low"
@@ -31,21 +28,17 @@ nonisolated enum Confidence: String, CaseIterable, Sendable {
     }
 }
 
-/// The four scoring components. `total` is derived and never persisted; the weights are engine
-/// details a future strategy may replace — see `docs/adr/0007-match-providing-single-seam.md`.
 nonisolated struct MatchComponents: Sendable, Equatable {
     let skills: Int
     let direction: Int
     let location: Int
     let jobType: Int
 
-    /// Upper bounds for each component; display code reads these instead of hard-coding weights.
     static let maxima = MatchComponents(skills: 60, direction: 20, location: 10, jobType: 10)
 
     var total: Int { skills + direction + location + jobType }
 }
 
-/// Why a posting cannot be scored. Ineligible postings have no total score.
 nonisolated enum IneligibilityReason: Sendable, Equatable {
     case notInternship
     case locationMismatch
@@ -63,28 +56,21 @@ nonisolated enum Eligibility: Sendable, Equatable {
     case ineligible(reason: IneligibilityReason)
 }
 
-/// Which job field produced a skill match.
 nonisolated enum SkillMatchField: String, CaseIterable, Sendable, Hashable {
     case title
     case tags
     case description
 }
 
-/// One piece of skill-match evidence.
 nonisolated struct SkillEvidence: Sendable, Equatable, Hashable {
     let skillID: SkillID
     let field: SkillMatchField
     let matchedAlias: String
 }
 
-/// A derived, never-persisted explanation of how a posting matches the user profile; which fields
-/// outlive a future scoring strategy is decided in `docs/adr/0007-match-providing-single-seam.md`.
 nonisolated struct MatchResult: Sendable, Equatable {
-    /// `nil` for ineligible postings.
     let score: Int?
-    /// `nil` when the profile gate is unmet or the posting is ineligible.
     let band: MatchBand?
-    /// Skills carry their canonical names and aliases so display code never re-reads the lexicon.
     let matchedSkills: [Skill]
     let missingSkills: [Skill]
     let components: MatchComponents

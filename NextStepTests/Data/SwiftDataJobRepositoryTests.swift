@@ -186,7 +186,6 @@ struct SwiftDataJobRepositoryTests {
         #expect(cached.count == 1)
         #expect(cached.first?.id == posting.id)
 
-        // A fresh context sees the saved row, matching what a relaunch would read.
         let relaunchedContext = ModelContext(container)
         let persisted = try relaunchedContext.fetch(FetchDescriptor<JobPosting>())
         #expect(persisted.count == 1)
@@ -289,7 +288,6 @@ struct SwiftDataJobRepositoryTests {
             descriptionPlainText: "JD",
             createdAt: olderDate
         )
-        // Insert in the opposite order from the expected result so an unsorted fetch cannot pass.
         context.insert(older)
         context.insert(newerHighID)
         context.insert(newerLowID)
@@ -534,7 +532,6 @@ struct SwiftDataJobRepositoryTests {
         #expect(cachedCount == 0)
         #expect(failingRepository.lastRefreshAt(for: .remotive) == start)
 
-        // The failed attempt still consumes the 60-second interval.
         let immediateOutcome = await failingRepository.refreshDiscover(query: JobQuery())
         guard case .skipped(let reason) = immediateOutcome else {
             Issue.record("Expected skipped, got \(immediateOutcome)")

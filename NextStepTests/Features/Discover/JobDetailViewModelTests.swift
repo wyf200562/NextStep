@@ -225,7 +225,6 @@ struct JobDetailViewModelTests {
         #expect(call.draft.companyName == "星舟科技")
         #expect(call.draft.roleTitle == "iOS 开发实习生")
         #expect(call.initialStatus == .wishlist)
-        // Wishlist import passes nil; the repository stamps its own now.
         #expect(call.statusDate == nil)
         #expect(call.draft.deadline == nil)
         #expect(call.draft.notes == nil)

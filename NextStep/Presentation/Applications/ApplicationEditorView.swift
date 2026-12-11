@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Application form used for both creation and editing. Owns an `ApplicationEditorViewModel`;
-/// writes go through the repository. Status editing is only offered in create mode.
 struct ApplicationEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: ApplicationEditorViewModel
@@ -42,8 +40,6 @@ struct ApplicationEditorView: View {
                     inlineError(viewModel.roleError)
                 }
 
-                // Status changes only through the detail flow so the state machine and history stay
-                // consistent; edit mode must not expose it.
                 if !viewModel.isEditing {
                     Section("状态") {
                         Picker("初始状态", selection: $model.initialStatus) {
@@ -76,7 +72,6 @@ struct ApplicationEditorView: View {
                             )
                         }
 
-                        // Hints only: no buttons, no confirmation, no effect on saving.
                         inlineHint(viewModel.pastDeadlineHint)
                         inlineHint(viewModel.staleStatusHint)
                     }

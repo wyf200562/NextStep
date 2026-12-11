@@ -1,9 +1,5 @@
 import SwiftUI
 
-/// The pieces `JobDetailView` composes: the card shell, the header facts, the JD, the source card,
-/// the import bar, and the match region with its four states. The match region is the largest of
-/// them, so its own components (score hero, component bars, skill tags) live here as well.
-
 // MARK: - Cards
 
 struct DetailCard<Content: View>: View {
@@ -110,7 +106,6 @@ struct SourceBadge: View {
 
 struct JobDescriptionCard: View {
     let job: JobPosting
-    /// `nil` when no match result exists (profile gate or matching unavailable); plain text then.
     let highlightSegments: [JDHighlightSegment]?
 
     var body: some View {
@@ -237,11 +232,6 @@ struct ImportCTABar: View {
     }
 }
 
-/// The job detail match region, inserted between the header and the JD.
-///
-/// Variant A: four states — profile gate, eligible (score hero), ineligible (danger banner only),
-/// and matching unavailable. Everything here is derived from the injected match provider; nothing
-/// is persisted.
 struct JobMatchSection: View {
     let availability: MatchAvailability
     let match: MatchResult?
@@ -508,7 +498,6 @@ struct SkillTagGroup: View {
     }
 }
 
-/// Renders plain JD text with matched skills green and missing skills red.
 struct JDHighlightedText: View {
     let segments: [JDHighlightSegment]
 
@@ -539,7 +528,6 @@ struct JDHighlightedText: View {
     }
 }
 
-/// The large detail-screen hero: score out of 100, band, confidence and match count.
 struct MatchScoreHero: View {
     let match: MatchResult
 
@@ -590,7 +578,6 @@ struct MatchScoreHero: View {
     }
 }
 
-/// Component bars scaled by the engine's own maxima, never by layout literals.
 struct MatchComponentBars: View {
     let components: MatchComponents
 

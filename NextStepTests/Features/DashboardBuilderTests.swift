@@ -10,7 +10,6 @@ struct DashboardBuilderTests {
         return calendar
     }()
 
-    /// 2026-11-09 is the fixed "today" used by every case.
     private func day(_ offset: Int, hour: Int = 9, minute: Int = 0) -> Date {
         calendar.date(from: DateComponents(
             year: 2026,
@@ -219,9 +218,9 @@ struct DashboardBuilderTests {
 
         let result = snapshot(applications)
 
-        #expect(result.activeCount == 5) // 1, 2, 4, 7, 8
-        #expect(result.upcomingCount == 2) // 2, 3 — the 00:00 node on day zero is already overdue
-        #expect(result.overdueCount == 1) // 1
+        #expect(result.activeCount == 5)
+        #expect(result.upcomingCount == 2)
+        #expect(result.overdueCount == 1)
         #expect(result.offerCount == 1)
     }
 
@@ -245,7 +244,7 @@ struct DashboardBuilderTests {
             calendar: calendar
         ).rows
 
-        #expect(result.upcomingCount == 2) // 2, 3
+        #expect(result.upcomingCount == 2)
         #expect(result.upcomingCount == listRows.count)
     }
 

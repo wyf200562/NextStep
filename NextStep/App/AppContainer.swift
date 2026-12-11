@@ -3,10 +3,6 @@ import Observation
 import os
 import SwiftData
 
-/// The composition root: owns the single `ModelContext`, repositories, time source, and router.
-///
-/// Created once by `NextStepApp` and injected through the SwiftUI environment. Views read what they
-/// need and hold their own `@State` ViewModels; the container itself is not a ViewModel.
 @Observable
 @MainActor
 final class AppContainer {
@@ -20,11 +16,8 @@ final class AppContainer {
     let jobSourceFactory: JobSourceFactory
     let refreshLedger: RefreshLedger
 
-    /// The matching service; it reports `.unavailable` itself when the bundled lexicon failed.
     let matchProvider: any MatchProviding
 
-    /// The loaded matching lexicon shared by `MatchService` and the 我的 skill picker.
-    /// `nil` means matching and skill selection degrade to unavailable.
     let matchingLexicon: MatchingLexicon?
 
     init(
@@ -81,24 +74,16 @@ final class AppContainer {
         )
     }
 
-    /// Debug-only: returns the store to a first-launch state and clears the refresh ledger.
-    ///
-    /// Presentation calls this instead of constructing a Data-layer resetter with the `ModelContext`.
     func resetDemoData() throws {
         try DemoDataResetter(context: modelContext, refreshLedger: refreshLedger).reset()
     }
 
-    /// Creates the production container backed by the on-disk store.
     static func makeDefault() throws -> AppContainer {
         let modelContainer = try ModelContainerFactory.makeContainer()
         AppLogger.app.info("Opened the on-disk SwiftData store")
         return AppContainer(modelContainer: modelContainer)
     }
 
-    /// Creates a fully in-memory container for tests and Previews.
-    ///
-    /// The refresh ledger uses a unique throwaway `UserDefaults` suite so in-memory containers never
-    /// read or write the app's persisted Remotive quota bookkeeping.
     static func makeInMemory(
         dateProvider: any DateProvider = SystemDateProvider(),
         router: AppRouter = AppRouter(),

@@ -159,7 +159,6 @@ struct RemotiveJobSourceTests {
             _ = try await makeSource().loadJobs()
             Issue.record("Expected cancellation")
         } catch is CancellationError {
-            // Expected: cancellation is handled separately and never rendered as an error.
         } catch {
             Issue.record("Expected CancellationError, got \(error)")
         }

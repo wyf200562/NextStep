@@ -45,8 +45,6 @@ final class ApplicationDetailViewModel {
         return RepositoryError.message(for: error, fallback: "加载失败，请稍后重试")
     }
 
-    /// SwiftData to-many relationships arrive unordered, so the display order — and the id
-    /// tie-break matching the applications list — are imposed here.
     var rounds: [InterviewRound] {
         application?.interviewRounds.sorted { lhs, rhs in
             if lhs.scheduledAt != rhs.scheduledAt {
@@ -82,7 +80,6 @@ final class ApplicationDetailViewModel {
         reload()
     }
 
-    /// No loading state — an in-place refetch must not flash the screen.
     func refresh() {
         reload()
     }
@@ -143,7 +140,6 @@ final class ApplicationDetailViewModel {
 
     // MARK: - Interview rounds
 
-    /// Adding a round never advances the status — only confirming the prompt does.
     @discardableResult
     func addRound(
         scheduledAt: Date,

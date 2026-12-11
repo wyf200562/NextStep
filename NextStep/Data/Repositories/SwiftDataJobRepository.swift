@@ -2,11 +2,6 @@ import Foundation
 import os
 import SwiftData
 
-/// SwiftData implementation of the job persistence seam.
-///
-/// Sources only produce drafts; this repository is the single write entry and upserts by
-/// `identityKey`. Refresh attempts are throttled per source by the injected `RefreshLedger`; old
-/// postings are never deleted because an `Application` may reference them.
 @MainActor
 final class SwiftDataJobRepository: JobRepository {
     private let context: ModelContext
@@ -44,7 +39,6 @@ final class SwiftDataJobRepository: JobRepository {
             AppLogger.data.info("Remotive refresh skipped: \(reason.rawValue, privacy: .public)")
             return .skipped(reason: reason)
         }
-        // Record before the request: a cancelled or failed attempt still consumes the quota.
         refreshLedger.recordAttempt(for: .remotive)
 
         let source = jobSourceFactory.makeRemote(query)
@@ -91,7 +85,6 @@ final class SwiftDataJobRepository: JobRepository {
             AppLogger.data.error("Manual job source returned no drafts")
             throw JobSourceError.invalidInput
         }
-        // Manual imports never touch the Remotive `RefreshLedger`.
         return try upsert(draft).posting
     }
 

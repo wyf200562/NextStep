@@ -1,9 +1,5 @@
 import SwiftUI
 
-/// Status-change sheet.
-///
-/// Targets and confirmation flags come from `ApplicationDetailViewModel`, which reads
-/// `ApplicationStateMachine`; this view only renders them and never duplicates the transition table.
 struct ApplicationStatusChangeView: View {
     @Environment(\.dismiss) private var dismiss
     let viewModel: ApplicationDetailViewModel

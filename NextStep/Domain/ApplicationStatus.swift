@@ -1,9 +1,5 @@
 import Foundation
 
-/// The seven stages an `Application` can be in.
-///
-/// The raw values are part of the persisted schema and must never change without a migration.
-/// Persisted models store `statusRaw: String`; this type is the typed view over it.
 nonisolated enum ApplicationStatus: String, CaseIterable, Identifiable, Sendable {
     case wishlist = "wishlist"
     case applied = "applied"
@@ -15,7 +11,6 @@ nonisolated enum ApplicationStatus: String, CaseIterable, Identifiable, Sendable
 
     var id: String { rawValue }
 
-    /// Chinese label used across the UI.
     var displayName: String {
         switch self {
         case .wishlist: "想投"
@@ -28,7 +23,6 @@ nonisolated enum ApplicationStatus: String, CaseIterable, Identifiable, Sendable
         }
     }
 
-    /// Wishlist, applied, OA, and interview are still in play for the 进行中 filter.
     var isActive: Bool {
         switch self {
         case .wishlist, .applied, .oa, .interview: true
@@ -36,8 +30,6 @@ nonisolated enum ApplicationStatus: String, CaseIterable, Identifiable, Sendable
         }
     }
 
-    /// Rejected and withdrawn are the finished states for the 已结束 filter, and the reason a
-    /// finished application has no deadline node to show.
     var isEnded: Bool {
         switch self {
         case .rejected, .withdrawn: true

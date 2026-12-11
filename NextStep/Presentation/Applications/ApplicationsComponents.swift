@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// One row of the application list: company, role, status badge, its node, and last update.
 struct ApplicationRowView: View {
     let row: ApplicationListSnapshot.Row
 

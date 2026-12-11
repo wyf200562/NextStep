@@ -1,7 +1,6 @@
 import SwiftData
 import SwiftUI
 
-/// Four root tabs sharing one `AppRouter`. No ViewModel lives at the root.
 struct RootTabView: View {
     @Environment(AppContainer.self) private var container
 

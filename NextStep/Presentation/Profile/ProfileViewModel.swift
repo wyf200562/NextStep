@@ -39,7 +39,6 @@ final class ProfileViewModel {
 
     // MARK: - Dictionary availability
 
-    /// Only the skill picker degrades without the lexicon; every other field stays editable.
     var isSkillPickerEnabled: Bool {
         lexicon != nil
     }
@@ -54,7 +53,6 @@ final class ProfileViewModel {
 
     // MARK: - Matching gate hints
 
-    /// No hint without a lexicon — the picker already shows the unavailable message instead.
     var skillGateHint: String? {
         guard let status = gateStatus, status.remainingResolvableSkills > 0 else { return nil }
         return "再选 \(status.remainingResolvableSkills) 个技能后才会计算匹配"

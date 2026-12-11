@@ -1,26 +1,18 @@
 import Foundation
 import os
 
-/// One canonical skill in the bundled skill lexicon. `id` is stable; display changes go to `name`.
 nonisolated struct Skill: Sendable, Equatable, Identifiable {
     let id: SkillID
     let name: String
-    /// Normalized, lowercase aliases. The canonical name is also scanned but is not repeated here.
     let aliases: [String]
     let category: String
 }
 
-/// A normalized alias and the skill that owns it.
 nonisolated struct SkillAlias: Sendable, Equatable {
     let alias: String
     let skillID: SkillID
 }
 
-/// Immutable, data-driven skill lexicon.
-///
-/// Aliases are normalized and deduplicated by lexicon order: the first skill that claims an
-/// alias keeps it. `aliasesInScanOrder` is sorted longest-first so Chinese longest-substring
-/// matching and multi-word English aliases win over their prefixes.
 nonisolated struct SkillLexicon: Sendable, Equatable {
     let skills: [Skill]
     let aliasesInScanOrder: [SkillAlias]
@@ -80,7 +72,6 @@ nonisolated struct SkillLexicon: Sendable, Equatable {
         skillsByID[id]
     }
 
-    /// Resolves a canonical display name case-insensitively. Aliases are scan-only.
     func skill(named name: String) -> Skill? {
         skillsByNormalizedName[TextNormalizer.normalize(name)]
     }

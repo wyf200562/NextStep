@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// 发现 tab root. The page title is deliberately "Discover".
 struct DiscoverTabView: View {
     @Environment(AppContainer.self) private var container
     @State private var path: [DiscoverRoute] = []
@@ -15,7 +14,6 @@ struct DiscoverTabView: View {
                         JobDetailView(container: container, jobID: jobID)
                     case .manualImport:
                         ManualImportView { jobID in
-                            // Replace the form with the new posting's detail; going back lands on Discover.
                             path = [.jobDetail(jobID: jobID)]
                         }
                     }

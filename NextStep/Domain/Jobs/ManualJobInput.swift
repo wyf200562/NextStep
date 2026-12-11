@@ -1,6 +1,5 @@
 import Foundation
 
-/// Raw input from the manual "paste a JD" form.
 nonisolated struct ManualJobInput: Sendable, Equatable {
     var title: String
     var companyName: String

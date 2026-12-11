@@ -1,8 +1,6 @@
 import Foundation
 @testable import NextStep
 
-/// Pure test double for the matching seam. It carries no matching rules: tests set the evaluation,
-/// verdicts, and gate status, and the double only narrows them to the requested jobs.
 @MainActor
 final class FakeMatchProvider: MatchProviding {
     struct GateQuery: Equatable {
@@ -14,7 +12,6 @@ final class FakeMatchProvider: MatchProviding {
     var verdicts: [String: JobVerdict] = [:]
     var gateStatus: ProfileGateStatus?
 
-    /// Convenience for ready-state tests; the seam itself only knows `evaluation`.
     var results: [String: MatchResult] {
         get { evaluation.results }
         set { evaluation = MatchEvaluation(availability: .ready, results: newValue) }

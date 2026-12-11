@@ -1,8 +1,6 @@
 import SwiftData
 import SwiftUI
 
-/// Routes the composition root's state. `NextStepApp` owns container creation and retry; this
-/// view only renders the ready, failed, or loading state.
 struct AppRootView: View {
     let container: AppContainer?
     let didFailToOpenStore: Bool
@@ -23,7 +21,6 @@ struct AppRootView: View {
     }
 }
 
-/// Blocking failure page. There is no dismiss action; the user can only retry.
 struct StartupErrorView: View {
     let onRetry: () -> Void
 

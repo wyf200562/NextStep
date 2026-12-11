@@ -1,9 +1,5 @@
 import Foundation
 
-/// Turns the raw "paste a JD" form input into one normalized `JobPostingDraft`.
-///
-/// Manual sources own normalization (trimming, tag cleanup); they never persist or infer a type.
-/// Validation failures surface as `JobSourceError.invalidInput`.
 nonisolated struct ManualJobSource: JobSource {
     let intakeMethod: JobIntakeMethod = .manual
 

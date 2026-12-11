@@ -1,16 +1,6 @@
 import SwiftUI
 import UIKit
 
-
-/// The overview board: the overdue notice, the agenda (today and the next seven days), the progress
-/// counts, and the most recently updated applications.
-///
-/// Its only data input is a derived `DashboardSnapshot` — there is no `@Query` here, so the board
-/// renders from a known snapshot without a store full of data, which is what its `#Preview` does.
-/// Whether there is any application at all is the page's question, not the board's; `OverviewView`
-/// keeps that switch and the empty state.
-/// Routing and the clock still come from the environment, so every action stays a router call and
-/// no ViewModel appears (ADR-0004).
 struct DashboardView: View {
     @Environment(AppContainer.self) private var container
 
@@ -27,8 +17,6 @@ struct DashboardView: View {
 
     // MARK: - Overdue notice
 
-    /// One row above the agenda: past nodes leave the agenda, so their count lives here instead.
-    /// Hidden when nothing is overdue.
     @ViewBuilder
     private func overdueNotice(_ count: Int) -> some View {
         if count > 0 {

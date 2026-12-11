@@ -1,8 +1,6 @@
 import SwiftData
 import SwiftUI
 
-/// The read-only applications list. `@Query` fetches, a `@State` filter selects, and the pure
-/// `ApplicationListBuilder` derives ordering. No ViewModel lives here.
 struct ApplicationsView: View {
     @Environment(AppContainer.self) private var container
     @Query private var applications: [Application]

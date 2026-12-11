@@ -1,15 +1,10 @@
 import Foundation
 import Testing
 
-/// The docs point at files and at each other. Nothing else keeps those pointing at something real,
-/// and a dead path is invisible until a newcomer trusts it.
-///
-/// No `@testable import NextStep`: these read the docs, not the module.
 @Suite("Doc paths")
 struct DocPathTests {
     private static let pathLikeExtensions: Set<String> = ["swift", "md", "json", "svg", "png"]
 
-    /// Backticked paths: `NextStep/App/AppContainer.swift`, `docs/adr/`, `Domain/`.
     @Test func everyPathTheDocsNameExists() {
         for doc in RepositoryTree.documentFiles() {
             guard let body = try? String(contentsOf: doc, encoding: .utf8) else {
@@ -27,7 +22,6 @@ struct DocPathTests {
         }
     }
 
-    /// Relative markdown links: [architecture](docs/design/architecture.md#文件归属).
     @Test func everyRelativeLinkResolves() {
         let pattern = #"\]\(([A-Za-z0-9_./-]+\.(?:md|png|svg))(#[^)]*)?\)"#
         for doc in RepositoryTree.documentFiles() {

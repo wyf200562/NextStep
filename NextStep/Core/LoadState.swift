@@ -1,8 +1,5 @@
 import Foundation
 
-/// The uniform state of an asynchronously loaded value.
-///
-/// ViewModels own a `LoadState` and map underlying errors to Chinese copy before showing them.
 nonisolated enum LoadState<Value> {
     case idle
     case loading

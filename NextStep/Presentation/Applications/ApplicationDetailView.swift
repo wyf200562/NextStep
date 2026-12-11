@@ -1,11 +1,7 @@
 import os
 import SwiftUI
 
-/// Application detail: header, next-node card, snapshot fields, notes, edit, delete, and the status
-/// flow. All state flows through `ApplicationDetailViewModel`; the status sheet consumes the same
-/// state-machine-backed targets and confirmation flags.
 struct ApplicationDetailView: View {
-    /// One sheet binding for both presentations avoids SwiftUI's multiple-`.sheet` limitation.
     private enum PresentedSheet: String, Identifiable {
         case editor
         case statusChange
@@ -64,8 +60,6 @@ struct ApplicationDetailView: View {
             }
         }
         .sheet(item: $presentedSheet, onDismiss: {
-            // Present the prompt only after the editor sheet is gone; presenting it from inside
-            // the sheet can be swallowed by the still-visible dismissal.
             if viewModel.isPromptingMarkAsInterview {
                 isShowingMarkAsInterviewPrompt = true
             }
@@ -204,9 +198,6 @@ struct ApplicationDetailView: View {
                 }
             }
 
-            // Associated posting summary (ticket 21) and its recomputed compact match summary
-            // (ticket 22). When the posting is missing, the snapshot sections above remain the
-            // only source and no match summary renders.
             if let summary = ApplicationJobPostingSummary(jobPosting: application.jobPosting) {
                 Section("关联岗位") {
                     LabeledContent("职位", value: summary.title)
@@ -263,8 +254,6 @@ struct ApplicationDetailView: View {
         }
     }
 
-    /// Compact, recomputed match explanation for the associated posting; hidden when the profile
-    /// gate is unmet or matching is unavailable, with a prompt instead.
     @ViewBuilder
     private var matchSummaryRow: some View {
         switch viewModel.matchAvailability {
@@ -285,8 +274,6 @@ struct ApplicationDetailView: View {
         }
     }
 
-    /// The deadline rendered as the single node. The gate — no deadline or an ended status — and the
-    /// copy come from `ApplicationNodeCopy`, the same call the list row makes.
     @ViewBuilder
     private var nextNodeCard: some View {
         if let node = viewModel.nextNode {
@@ -367,8 +354,6 @@ struct ApplicationDetailView: View {
         }
     }
 
-    /// The mark-as-interview alert is shown only after the round editor sheet has fully dismissed.
-    /// The alert buttons resolve the ViewModel intent explicitly; the binding only drives visibility.
     private var markAsInterviewBinding: Binding<Bool> {
         Binding(
             get: { isShowingMarkAsInterviewPrompt },
@@ -376,7 +361,6 @@ struct ApplicationDetailView: View {
         )
     }
 
-    /// Drives the round-delete confirmation from the row's pending round.
     private var isConfirmingRoundDeletion: Binding<Bool> {
         Binding(
             get: { roundPendingDeletion != nil },
@@ -388,7 +372,6 @@ struct ApplicationDetailView: View {
         )
     }
 
-    /// Alerts are suppressed while a sheet is up; sheets show their own inline error.
     private var actionErrorBinding: Binding<Bool> {
         Binding(
             get: { viewModel.actionErrorMessage != nil && presentedSheet == nil },

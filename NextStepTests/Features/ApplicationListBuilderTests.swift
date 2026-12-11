@@ -75,26 +75,32 @@ struct ApplicationListBuilderTests {
     @Test("the five filters select the agreed status groups")
     func filtersSelectAgreedStatusGroups() {
         let now = day(0, hour: 10)
-        let applications = ApplicationStatus.allCases.enumerated().map { index, status in
-            application(id: fixedID(index + 1), status: status, lastModifiedAt: now)
-        }
+        let applications = [
+            application(id: fixedID(1), status: .wishlist, lastModifiedAt: now),
+            application(id: fixedID(2), status: .applied, lastModifiedAt: now),
+            application(id: fixedID(3), status: .oa, lastModifiedAt: now),
+            application(id: fixedID(4), status: .interview, lastModifiedAt: now),
+            application(id: fixedID(5), status: .offer, lastModifiedAt: now),
+            application(id: fixedID(6), status: .rejected, lastModifiedAt: now),
+            application(id: fixedID(7), status: .withdrawn, lastModifiedAt: now),
+        ]
 
         let all = snapshot(.all, applications)
         #expect(all.rows.count == 7)
 
         let activeIDs = Set(snapshot(.active, applications).rows.map(\.id))
         #expect(activeIDs == Set([
-            fixedID(1), // wishlist
-            fixedID(2), // applied
-            fixedID(3), // oa
-            fixedID(4), // interview
+            fixedID(1),
+            fixedID(2),
+            fixedID(3),
+            fixedID(4),
         ]))
 
         let offerIDs = Set(snapshot(.offer, applications).rows.map(\.id))
         #expect(offerIDs == [fixedID(5)])
 
         let endedIDs = Set(snapshot(.ended, applications).rows.map(\.id))
-        #expect(endedIDs == Set([fixedID(6), fixedID(7)])) // rejected, withdrawn
+        #expect(endedIDs == Set([fixedID(6), fixedID(7)]))
 
         #expect(snapshot(.upcoming, applications).rows.isEmpty)
     }
@@ -104,11 +110,11 @@ struct ApplicationListBuilderTests {
         let now = day(0, hour: 10)
 
         let applications = [
-            application(id: fixedID(1), deadline: now), // exactly now: inclusive
-            application(id: fixedID(2), deadline: day(0, hour: 9, minute: 59)), // already overdue
-            application(id: fixedID(3), deadline: day(7, hour: 23, minute: 59)), // last minute of the week
-            application(id: fixedID(4), deadline: day(8, hour: 0)), // day-eight midnight: excluded
-            application(id: fixedID(5), rounds: [RoundSpec(day(3, hour: 14))]), // rounds no longer count
+            application(id: fixedID(1), deadline: now),
+            application(id: fixedID(2), deadline: day(0, hour: 9, minute: 59)),
+            application(id: fixedID(3), deadline: day(7, hour: 23, minute: 59)),
+            application(id: fixedID(4), deadline: day(8, hour: 0)),
+            application(id: fixedID(5), rounds: [RoundSpec(day(3, hour: 14))]),
             application(id: fixedID(6), status: .offer, deadline: day(1, hour: 9)),
             application(id: fixedID(7), status: .rejected, deadline: day(1, hour: 9)),
             application(id: fixedID(8), status: .withdrawn, deadline: day(1, hour: 9)),

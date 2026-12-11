@@ -1,10 +1,5 @@
 import Foundation
 
-/// URLProtocol stub for deterministic, offline source tests.
-///
-/// Tests configure a response (or a failure) and inspect the recorded requests. Access is lock
-/// protected because URLSession invokes the protocol on a background thread. Suites that use it
-/// must be `.serialized` because the stub is process-global.
 nonisolated final class URLProtocolStub: URLProtocol, @unchecked Sendable {
     struct Stub: Sendable {
         let statusCode: Int

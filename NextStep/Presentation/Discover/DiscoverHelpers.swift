@@ -1,15 +1,11 @@
 import Foundation
 
-/// One posting ready for the grouped Discover list, with its derived (never persisted) match data.
 struct DiscoverJobItem {
     let job: JobPosting
-    /// `nil` when the profile gate is unmet or matching is unavailable.
     let match: MatchResult?
-    /// From the module's gate-independent verdict.
     let eligibility: Eligibility
 }
 
-/// The two Discover groups. Eligibility never mixes: ineligible postings always sort after eligible.
 struct DiscoverJobGroups {
     let eligible: [DiscoverJobItem]
     let ineligible: [DiscoverJobItem]
@@ -17,12 +13,6 @@ struct DiscoverJobGroups {
     static let empty = DiscoverJobGroups(eligible: [], ineligible: [])
 }
 
-/// Pure grouping and ordering for the Discover list.
-///
-/// Ready eligible postings sort by score, matched-skill count, published date (nil last), then
-/// identity key. With an incomplete profile or unavailable matching they sort by published date
-/// (nil last) then identity key. Ineligible postings always sort by creation date descending then
-/// identity key, and are grouped by eligibility rather than by source.
 enum DiscoverJobGrouping {
     static func make(
         jobs: [JobPosting],
@@ -82,7 +72,6 @@ enum DiscoverJobGrouping {
         return publishedAtPrecedes(lhs.job, rhs.job)
     }
 
-    /// Newest first; undated postings last; identity key ascending is the final deterministic tie.
     private static func publishedAtPrecedes(_ lhs: JobPosting, _ rhs: JobPosting) -> Bool {
         switch (lhs.publishedAt, rhs.publishedAt) {
         case let (lhsDate?, rhsDate?) where lhsDate != rhsDate:

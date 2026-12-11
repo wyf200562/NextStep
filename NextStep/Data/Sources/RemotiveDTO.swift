@@ -1,10 +1,6 @@
 import Foundation
 import os
 
-/// The top-level Remotive `/api/remote-jobs` payload.
-///
-/// The public API currently exposes one small daily sample. `job-count`, `total-job-count`, and the
-/// notices are tolerated but never drive the `JobSource` / `JobRepository` protocol.
 nonisolated struct RemotiveJobsResponse: Decodable, Sendable {
     let jobCount: Int?
     let totalJobCount: Int?
@@ -19,21 +15,15 @@ nonisolated struct RemotiveJobsResponse: Decodable, Sendable {
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         jobs = try container.decode([RemotiveJobDTO].self, forKey: .jobs)
-        // Metadata is diagnostic only; a type change must not fail the whole sample.
         jobCount = (try? container.decodeIfPresent(Int.self, forKey: .jobCount)) ?? nil
         totalJobCount = (try? container.decodeIfPresent(Int.self, forKey: .totalJobCount)) ?? nil
     }
 
-    /// One draft per usable entry, in response order. Unusable entries are skipped, never fatal.
     var drafts: [JobPostingDraft] {
         jobs.compactMap(\.draft)
     }
 }
 
-/// One Remotive job entry.
-///
-/// Decoding is deliberately lenient per field: a missing or mistyped optional never fails the
-/// batch, and only `id`, `title`, and `company_name` decide whether an entry becomes a draft.
 nonisolated struct RemotiveJobDTO: Decodable, Sendable {
     let id: Int?
     let url: String?
@@ -80,7 +70,6 @@ nonisolated struct RemotiveJobDTO: Decodable, Sendable {
         description = (try? container.decodeIfPresent(String.self, forKey: .description)) ?? nil
     }
 
-    /// The draft for this entry, or `nil` when identity or display fields are unusable.
     var draft: JobPostingDraft? {
         guard
             let id,
@@ -114,7 +103,6 @@ nonisolated struct RemotiveJobDTO: Decodable, Sendable {
 
     // MARK: - Field normalization
 
-    /// Remotive sends numeric ids today; accept a numeric string too so one entry cannot fail the sample.
     private static func decodeID(from container: KeyedDecodingContainer<CodingKeys>) -> Int? {
         if let value = (try? container.decodeIfPresent(Int.self, forKey: .id)) ?? nil {
             return value
@@ -133,7 +121,6 @@ nonisolated struct RemotiveJobDTO: Decodable, Sendable {
 
     // MARK: - Dates
 
-    /// Parses Remotive's ISO 8601 date (with or without a zone); a bad value becomes `nil`.
     static func parseDate(_ raw: String?) -> Date? {
         guard let raw = trimmed(raw) else { return nil }
 
@@ -149,7 +136,6 @@ nonisolated struct RemotiveJobDTO: Decodable, Sendable {
             return date
         }
 
-        // The public sample currently omits the zone ("2026-11-06T08:51:01"); Remotive publishes UTC.
         let zonedFormatter = DateFormatter()
         zonedFormatter.locale = Locale(identifier: "en_US_POSIX")
         zonedFormatter.timeZone = TimeZone(secondsFromGMT: 0)

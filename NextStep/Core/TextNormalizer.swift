@@ -1,9 +1,5 @@
 import Foundation
 
-/// Canonical form for comparing text: HTML flattening, NFKC compatibility folding, case folding,
-/// punctuation canonicalization, and whitespace collapsing.
-///
-/// The original text is never mutated; callers keep it for display.
 nonisolated enum TextNormalizer {
     static func normalize(_ text: String) -> String {
         var value = HTMLTextNormalizer.plainText(from: text)

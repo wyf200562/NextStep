@@ -1,9 +1,5 @@
 import Foundation
 
-/// The employment type of a job posting.
-///
-/// Raw values are persisted in `JobPosting.jobTypeRaw` and must stay stable. `parsing` accepts the
-/// legacy spellings already present in stores and external job feeds.
 nonisolated enum JobType: String, CaseIterable, Identifiable, Sendable {
     case internship = "internship"
     case fullTime = "full_time"
@@ -23,7 +19,6 @@ nonisolated enum JobType: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Parses stored values, source payloads, and legacy spellings; unrecognized strings become nil.
     static func parsing(_ raw: String?) -> JobType? {
         guard let raw else { return nil }
         let key = TextNormalizer.normalize(raw)

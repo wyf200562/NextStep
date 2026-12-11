@@ -81,8 +81,6 @@ final class ApplicationEditorViewModel {
         self.jobURLText = application.jobURL?.absoluteString ?? ""
         self.locationText = application.location ?? ""
         self.notesText = application.notes ?? ""
-        // The snapshot's deadline runs through the same `deadline` composition as every comparison
-        // after it, so stray seconds in the stored instant never read as an edit.
         self.initialDraft = ApplicationDraft(
             companyName: application.companyName,
             roleTitle: application.roleTitle,
@@ -98,7 +96,6 @@ final class ApplicationEditorViewModel {
         return false
     }
 
-    /// Wishlist means "not applied yet" — there is no status date to backfill.
     var showsStatusDate: Bool {
         initialStatus != .wishlist
     }
@@ -128,8 +125,6 @@ final class ApplicationEditorViewModel {
         deadline != initialDraft?.deadline
     }
 
-    /// ADR-0005: the instant is already past, so the UI will mark it 「已过」 — a hint, never a block.
-    /// Ended statuses are exempt: they show no node at all, so promising 「已过」 there would be a lie.
     var pastDeadlineHint: String? {
         guard let hintedDeadline,
               ApplicationDeadlineWindow.isPast(hintedDeadline, now: currentDate),
@@ -138,9 +133,6 @@ final class ApplicationEditorViewModel {
         return "这个时刻已经过去了，会显示为已过"
     }
 
-    /// ADR-0005: the deadline moved to the round's time but the status never advanced, so the
-    /// status flow and its `StatusChange` history are still owed. Status is read only to decide
-    /// whether to remind — never to derive the node's title.
     var staleStatusHint: String? {
         guard let hintedDeadline, let application = editingApplication else { return nil }
         guard application.status == .applied || application.status == .oa else { return nil }
@@ -151,8 +143,6 @@ final class ApplicationEditorViewModel {
         return "\(instant) 这一轮面试，状态仍是 \(application.status.displayName)——到详情页改成面试"
     }
 
-    /// Both hints share this gate: an edited selection that still has a deadline. An untouched
-    /// default is noise, not a warning.
     private var hintedDeadline: Date? {
         guard hasEditedDeadlineSelection else { return nil }
         return deadline
@@ -168,7 +158,6 @@ final class ApplicationEditorViewModel {
         return initialStatus
     }
 
-    /// True when dismissing the form would lose user input — link text that cannot be saved counts.
     var hasUnsavedChanges: Bool {
         if let initialDraft {
             return currentDraft != initialDraft || hasUnsaveableLinkText
@@ -197,7 +186,6 @@ final class ApplicationEditorViewModel {
                     jobPosting: nil
                 )
                 savedApplicationID = application.id
-            // The draft carries no status — edit mode never writes it; only the detail status flow does.
             case .edit(let application):
                 try repository.updateApplication(application, with: draft)
                 savedApplicationID = application.id
@@ -221,7 +209,6 @@ final class ApplicationEditorViewModel {
         )
     }
 
-    /// The untouched create form; both branches of `hasUnsavedChanges` diff against a baseline.
     private static let pristineCreateDraft = ApplicationDraft(
         companyName: "",
         roleTitle: "",
@@ -235,7 +222,6 @@ final class ApplicationEditorViewModel {
         initialDraft?.jobURL == nil && parsedJobURL == nil && !trimmed(jobURLText).isEmpty
     }
 
-    /// Blank input is fine; anything unparseable gets the same message save would show.
     var jobURLError: String? {
         trimmed(jobURLText).isEmpty || parsedJobURL != nil ? nil : "请输入合法的岗位链接"
     }

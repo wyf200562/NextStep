@@ -1,10 +1,6 @@
 import Foundation
 import SwiftData
 
-/// A single tracked job application.
-///
-/// Company, role, URL, and location are stored as snapshots so an application stays readable
-/// after its optional `JobPosting` is deleted. Derived values such as `appliedAt` are never stored.
 @Model
 final class Application {
     var id: UUID
@@ -26,16 +22,11 @@ final class Application {
     @Relationship(deleteRule: .cascade, inverse: \StatusChange.application)
     var statusChanges: [StatusChange] = []
 
-    /// Typed view over `statusRaw`. `statusRaw` is the persisted source of truth for predicates and sorting.
     var status: ApplicationStatus {
         get { ApplicationStatus(rawValue: statusRaw) ?? .wishlist }
         set { statusRaw = newValue.rawValue }
     }
 
-    /// The first `StatusChange` that marked this application as applied.
-    ///
-    /// Records are ordered by `changedAt` ascending with `id` as the tie-breaker. The initial
-    /// creation record participates when it is itself `.applied`. Derived, never persisted.
     var firstAppliedChange: StatusChange? {
         statusChanges
             .filter { $0.toStatus == .applied }
@@ -45,8 +36,6 @@ final class Application {
             }
     }
 
-    /// `changedAt` of the first applied record; nil until the application has been applied.
-    /// Derived, never persisted.
     var appliedAt: Date? {
         firstAppliedChange?.changedAt
     }
@@ -79,9 +68,6 @@ final class Application {
 }
 
 extension Application {
-    /// ADR-0005 decision 4: recording a round moves the pointer only when it is empty or later than
-    /// the round (i.e. the earlier of the two). Past rounds are written like any other; nothing
-    /// reconciles a deadline back into rounds.
     func deadlineAfterRecordingRound(at instant: Date) -> Date? {
         guard let deadline else { return instant }
         return min(deadline, instant)

@@ -30,8 +30,6 @@ struct ApplicationRepositoryTests {
         return calendar
     }
 
-    /// Creates an in-memory repository. The caller must keep the returned container alive for the
-    /// repository's lifetime; `ModelContext` relies on its container.
     private func makeRepository(
         now: Date,
         calendar: Calendar
@@ -841,7 +839,7 @@ struct ApplicationRepositoryTests {
         }
     }
 
-    // MARK: - Round writes move the pointer (ADR-0005 decision 4)
+    // MARK: - Round writes move the pointer (ADR-0005)
 
     private func date(
         _ year: Int,

@@ -1,8 +1,5 @@
 import SwiftUI
 
-/// Add/edit form for one interview round. Draft state lives in `InterviewRoundEditorViewModel`;
-/// the save intent goes through `ApplicationDetailViewModel` so the detail screen owns the
-/// mark-as-interview prompt. Status is never edited here.
 struct InterviewRoundEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var editor: InterviewRoundEditorViewModel

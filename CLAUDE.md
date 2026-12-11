@@ -22,4 +22,4 @@ Single-context layout: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `
 
 ### Standards
 
-Judgement rules live in `CODING_STANDARDS.md`, applied at review. Mechanical rules fail a build in `NextStepTests/Conventions/` — add new mechanical checks there. Write the answer into the code — name, type, constant, assertion, test; a comment stays only when deleting it loses information.
+Judgement rules live in `CODING_STANDARDS.md`, applied at review. Mechanical rules fail a build in `NextStepTests/Conventions/` — add new mechanical checks there. Write the answer into the code — name, type, constant, assertion, test; what the code cannot say goes into `docs/adr/` or `docs/design/` — Swift sources are comment-free.

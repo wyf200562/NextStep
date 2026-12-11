@@ -1,9 +1,6 @@
 import SwiftUI
 import UIKit
 
-
-/// Discover tab: persistent sample-mode header, paste-a-JD entry, refresh loop, internship filter,
-/// and the eligibility-grouped job list with match explanations.
 struct DiscoverView: View {
     @Environment(AppContainer.self) private var container
     @State private var viewModel: DiscoverViewModel
@@ -23,8 +20,6 @@ struct DiscoverView: View {
             .navigationTitle("Discover")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                // The + is the only paste entry once jobs exist; the empty card and the blocking
-                // state own theirs, so this must not appear alongside them.
                 if viewModel.pasteEntryPlacement == .toolbar {
                     ToolbarItem(placement: .primaryAction) {
                         NavigationLink(value: DiscoverRoute.manualImport) {
@@ -39,8 +34,6 @@ struct DiscoverView: View {
                 await viewModel.loadAndRefreshIfNeeded()
             }
             .onAppear {
-                // Returning from the import form or a detail refresh shows newly saved jobs.
-                // Matches are recomputed on every cache read, never persisted.
                 guard didLoad else { return }
                 viewModel.loadCachedJobs()
             }
