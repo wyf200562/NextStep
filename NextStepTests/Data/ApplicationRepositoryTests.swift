@@ -241,6 +241,54 @@ struct ApplicationRepositoryTests {
         }
     }
 
+    @Test("reads keep two postings' applications separate when queried by posting")
+    func readsKeepTwoPostingsApplicationsSeparate() throws {
+        let calendar = makeCalendar()
+        let now = try #require(
+            calendar.date(from: DateComponents(year: 2026, month: 11, day: 9, hour: 10))
+        )
+        let made = try makeRepository(now: now, calendar: calendar)
+
+        try withExtendedLifetime(made.container) {
+            let repository = made.repository
+            let context = made.container.mainContext
+            let firstPosting = JobPosting(
+                identityKey: JobIdentityKey.manual(),
+                title: "iOS 开发实习生",
+                companyName: "星尘科技",
+                intakeMethod: .manual,
+                descriptionPlainText: "虚构 JD",
+                createdAt: now
+            )
+            let secondPosting = JobPosting(
+                identityKey: JobIdentityKey.manual(),
+                title: "后端开发实习生",
+                companyName: "另一家公司",
+                intakeMethod: .manual,
+                descriptionPlainText: "虚构 JD",
+                createdAt: now
+            )
+            context.insert(firstPosting)
+            context.insert(secondPosting)
+
+            let firstLinked = try createApplication(
+                in: repository,
+                status: .wishlist,
+                statusDate: now,
+                jobPosting: firstPosting
+            )
+            let secondLinked = try createApplication(
+                in: repository,
+                status: .wishlist,
+                statusDate: now,
+                jobPosting: secondPosting
+            )
+
+            #expect(try repository.applications(for: firstPosting).map(\.id) == [firstLinked.id])
+            #expect(try repository.applications(for: secondPosting).map(\.id) == [secondLinked.id])
+        }
+    }
+
     @Test("statusChanges sorts newest first and falls back to id on equal timestamps")
     func statusChangesSortByDateThenID() throws {
         let calendar = makeCalendar()

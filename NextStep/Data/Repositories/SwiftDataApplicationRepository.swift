@@ -41,7 +41,7 @@ final class SwiftDataApplicationRepository: ApplicationRepository {
     }
 
     func applications(for jobPosting: JobPosting) throws -> [Application] {
-        try allApplications().filter { $0.jobPosting?.id == jobPosting.id }
+        jobPosting.applications
     }
 
     func statusChanges(for application: Application) throws -> [StatusChange] {
