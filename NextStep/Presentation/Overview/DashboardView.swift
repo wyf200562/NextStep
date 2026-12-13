@@ -55,13 +55,13 @@ struct DashboardView: View {
                 }
             }
             if !snapshot.upcomingEvents.isEmpty {
-                section("接下来 7 天") {
+                section(ApplicationListFilter.upcoming.displayName) {
                     eventCard(snapshot.upcomingEvents)
                 }
             }
         } else {
-            section("接下来 7 天") {
-                Text("接下来 7 天没有节点。去 Discover 看看新岗位。")
+            section(ApplicationListFilter.upcoming.displayName) {
+                Text("\(ApplicationListFilter.upcoming.displayName)没有节点。去 Discover 看看新岗位。")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -102,7 +102,7 @@ struct DashboardView: View {
                 countButton(snapshot.activeCount, label: "进行中", filter: .active, highlightsValue: false)
                 countButton(
                     snapshot.upcomingCount,
-                    label: "接下来 7 天",
+                    label: ApplicationListFilter.upcoming.displayName,
                     filter: .upcoming,
                     highlightsValue: snapshot.upcomingCount > 0
                 )
