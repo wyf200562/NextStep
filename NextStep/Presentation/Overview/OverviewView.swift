@@ -23,11 +23,9 @@ struct OverviewView: View {
                     DashboardView(snapshot: snapshot)
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 8)
-            .padding(.bottom, 28)
+            .overviewPageInsets()
         }
-        .background(Color(uiColor: .systemGroupedBackground))
+        .overviewPageBackground()
         .navigationTitle("概览")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -92,5 +90,17 @@ struct OverviewView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 32)
+    }
+}
+
+extension View {
+    func overviewPageInsets() -> some View {
+        padding(.horizontal, 20)
+            .padding(.top, 8)
+            .padding(.bottom, 28)
+    }
+
+    func overviewPageBackground() -> some View {
+        background(Color(uiColor: .systemGroupedBackground))
     }
 }
