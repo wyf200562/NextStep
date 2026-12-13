@@ -168,7 +168,10 @@ private func dashboardPreviewFixture() -> (snapshot: DashboardSnapshot, containe
 #Preview("看板 · 有节点") {
     let fixture = dashboardPreviewFixture()
 
-    DashboardView(snapshot: fixture.snapshot)
-        .overviewPageChrome()
-        .environment(fixture.container)
+    ScrollView {
+        DashboardView(snapshot: fixture.snapshot)
+            .overviewPageInsets()
+    }
+    .overviewPageBackground()
+    .environment(fixture.container)
 }

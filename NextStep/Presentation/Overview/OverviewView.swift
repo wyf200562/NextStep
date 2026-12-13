@@ -13,16 +13,19 @@ struct OverviewView: View {
             calendar: container.dateProvider.calendar
         )
 
-        VStack(alignment: .leading, spacing: 24) {
-            header
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                header
 
-            if applications.isEmpty {
-                emptyState
-            } else {
-                DashboardView(snapshot: snapshot)
+                if applications.isEmpty {
+                    emptyState
+                } else {
+                    DashboardView(snapshot: snapshot)
+                }
             }
+            .overviewPageInsets()
         }
-        .overviewPageChrome()
+        .overviewPageBackground()
         .navigationTitle("概览")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -90,20 +93,14 @@ struct OverviewView: View {
     }
 }
 
-struct OverviewPageChrome: ViewModifier {
-    func body(content: Content) -> some View {
-        ScrollView {
-            content
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
-                .padding(.bottom, 28)
-        }
-        .background(Color(uiColor: .systemGroupedBackground))
-    }
-}
-
 extension View {
-    func overviewPageChrome() -> some View {
-        modifier(OverviewPageChrome())
+    func overviewPageInsets() -> some View {
+        padding(.horizontal, 20)
+            .padding(.top, 8)
+            .padding(.bottom, 28)
+    }
+
+    func overviewPageBackground() -> some View {
+        background(Color(uiColor: .systemGroupedBackground))
     }
 }
