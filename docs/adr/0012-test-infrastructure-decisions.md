@@ -4,7 +4,7 @@ ADR-0008 禁注时，测试目标里的非显然决策收编于此。共同主�
 
 - **独立转写 oracle**：`NextStepTests/Domain/ApplicationStateMachineTests.swift` 与 `NextStepTests/Features/ApplicationDetailViewModelTests.swift` 的期望集合从状态转移表独立转写（规范序），不派生自实现——表漂移时测试在两个方向都红（表：`docs/design/application-lifecycle.md`）。
 - **全局桩须串行**：`NextStepTests/Support/URLProtocolStub.swift` 是进程级单例状态，用它的 suite 必须 `.serialized`；URLSession 在后台线程调协议，状态访问加锁。
-- **假件不载规则**：`NextStepTests/Support/FakeMatchProvider.swift` 只按 `identityKey` 收窄给定的 evaluation、verdicts 与 gate 状态，匹配规则永远住引擎；`NextStepTests/Support/FakeApplicationRepository.swift` 只录音、返回合成模型——假件读墙钟的既有缺陷见 issue #61，修后时钟注入。
+- **假件不载规则**：`NextStepTests/Support/FakeMatchProvider.swift` 只按 `identityKey` 收窄给定的 evaluation、verdicts 与 gate 状态，匹配规则永远住引擎；`NextStepTests/Support/FakeApplicationRepository.swift` 只录音、返回合成模型——时钟随 init 注入、默认 `FixedDateProvider`，nil statusDate 盖 `dateProvider.now`，盖印时刻由 `NextStepTests/Support/FakeApplicationRepositoryTests.swift` 断言钉住（issue #61）。
 - **固定字面量日期**：`NextStepTests/Support/MatchFixtures.swift` 的日期是字面量不读钟；`band(for:)` 只为「捏造的分数配上可信的档位」而设，引擎的档位表在 `MatchingEngineTests`，这里不是权重表。
 - **注入时钟**：仓库用当前时刻盖 `lastModifiedAt`，`NextStepTests/Support/MutableDateProvider.swift` 让测试把钟从创建拨到编辑。
 - **逆序插入**：`NextStepTests/Data/SwiftDataJobRepositoryTests.swift` 先插与期望相反的顺序，未排序的 fetch 过不了测试。
@@ -16,6 +16,7 @@ ADR-0008 禁注时，测试目标里的非显然决策收编于此。共同主�
 ## Considered Options
 
 - **逐条就地注释。** 被否：ADR-0008 已禁止；oracle 与盲区说明是跨 suite 的契约，一处一份才不会漂。
+- **假件时钟记成裸 `var now: Date`。** 被否：真仓库吃 `any DateProvider`，假件取同一形状才能共用 `MutableDateProvider` 的拨钟用法；盖印断言也只认注入时刻，不认墙钟。
 - **写进各 design doc。** 被否：测试基建的读者是写测试的人，单一入口比散在四份 design doc 里可发现。
 
 ## Consequences

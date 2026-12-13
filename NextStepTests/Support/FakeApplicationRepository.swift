@@ -3,6 +3,12 @@ import Foundation
 
 @MainActor
 final class FakeApplicationRepository: ApplicationRepository {
+    let dateProvider: any DateProvider
+
+    init(dateProvider: any DateProvider = FixedDateProvider(now: Date(timeIntervalSince1970: 1_000))) {
+        self.dateProvider = dateProvider
+    }
+
     struct CreateCall {
         let draft: ApplicationDraft
         let initialStatus: ApplicationStatus
@@ -82,7 +88,7 @@ final class FakeApplicationRepository: ApplicationRepository {
         if let createError {
             throw createError
         }
-        let stamp = statusDate ?? Date()
+        let stamp = statusDate ?? dateProvider.now
         return Application(
             id: createdApplicationID,
             companyName: draft.companyName,
