@@ -45,26 +45,32 @@ struct DiscoverView: View {
                 DiscoverSampleHeader(viewModel: viewModel)
 
                 if let blocking = viewModel.blockingRefreshPrompt {
-                    BlockingRefreshState(prompt: blocking) {
-                        Task { await viewModel.refresh() }
-                    }
+                    DiscoverStateCard(
+                        kind: .blockingRefresh(prompt: blocking) {
+                            Task { await viewModel.refresh() }
+                        }
+                    )
                 } else {
                     if viewModel.pasteEntryPlacement == .emptyCard {
                         PasteJobCard()
                     }
 
                     if let notice = viewModel.refreshNotice {
-                        RefreshNoticeCard(prompt: notice) {
-                            Task { await viewModel.refresh() }
-                        }
+                        DiscoverStateCard(
+                            kind: .refreshNotice(prompt: notice) {
+                                Task { await viewModel.refresh() }
+                            }
+                        )
                     }
 
                     if case .failed = viewModel.cacheState {
-                        CacheErrorCard(
-                            message: viewModel.cacheErrorMessage ?? "加载失败，请稍后重试"
-                        ) {
-                            viewModel.loadCachedJobs()
-                        }
+                        DiscoverStateCard(
+                            kind: .cacheError(
+                                message: viewModel.cacheErrorMessage ?? "加载失败，请稍后重试"
+                            ) {
+                                viewModel.loadCachedJobs()
+                            }
+                        )
                     } else if viewModel.isInitialLoading {
                         ProgressView("正在获取岗位…")
                             .frame(maxWidth: .infinity)

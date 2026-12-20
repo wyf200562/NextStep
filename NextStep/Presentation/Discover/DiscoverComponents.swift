@@ -140,14 +140,16 @@ struct GroupedJobsSection: View {
     @ViewBuilder
     var body: some View {
         if viewModel.jobs.isEmpty {
-            DiscoverEmptyState(retry: retry)
+            DiscoverStateCard(kind: .empty(retry: retry))
         } else if viewModel.visibleJobs.isEmpty {
-            FilteredEmptyState(
-                sampleCount: viewModel.remotiveCount,
-                totalCount: viewModel.jobs.count
-            ) {
-                viewModel.onlyInternships = false
-            }
+            DiscoverStateCard(
+                kind: .filteredEmpty(
+                    sampleCount: viewModel.remotiveCount,
+                    totalCount: viewModel.jobs.count
+                ) {
+                    viewModel.onlyInternships = false
+                }
+            )
         } else {
             VStack(alignment: .leading, spacing: 12) {
                 EligibleGroup(viewModel: viewModel)
@@ -176,7 +178,7 @@ struct EligibleGroup: View {
             }
 
             if viewModel.eligibleJobs.isEmpty {
-                EligibleInlineEmptyState()
+                DiscoverStateCard(kind: .eligibleInlineEmpty)
             } else {
                 LazyVStack(spacing: 10) {
                     ForEach(viewModel.eligibleJobs, id: \.job.id) { item in
@@ -252,7 +254,7 @@ struct EligibleJobCard: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                DiscoverSourceBadge(method: job.intakeMethod)
+                SourceBadge(method: job.intakeMethod, compact: true)
                 if presentation.isLowConfidence {
                     Text("低置信度")
                         .font(.caption2.weight(.bold))
@@ -419,28 +421,187 @@ struct IneligibleJobRow: View {
     }
 }
 
-struct EligibleInlineEmptyState: View {
+// MARK: - State card
+
+struct DiscoverStateCard: View {
+    enum Kind {
+        case eligibleInlineEmpty
+        case empty(retry: () -> Void)
+        case filteredEmpty(sampleCount: Int, totalCount: Int, showAll: () -> Void)
+        case cacheError(message: String, retry: () -> Void)
+        case refreshNotice(prompt: DiscoverViewModel.RefreshPrompt, retry: () -> Void)
+        case blockingRefresh(prompt: DiscoverViewModel.RefreshPrompt, retry: () -> Void)
+    }
+
+    let kind: Kind
+
+    @ViewBuilder
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("这一批岗位里没有适合你的")
-                .font(.subheadline.weight(.semibold))
-            Text("条件不符的岗位仍然列在下方。也可以点右上角的 ＋ 粘贴一份 JD，用本地匹配看看。")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+        switch kind {
+        case .eligibleInlineEmpty:
+            VStack(alignment: .leading, spacing: 8) {
+                Text("这一批岗位里没有适合你的")
+                    .font(.subheadline.weight(.semibold))
+                Text("条件不符的岗位仍然列在下方。也可以点右上角的 ＋ 粘贴一份 JD，用本地匹配看看。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .stateCardFace(
+                cornerRadius: 16,
+                fill: Color.accentColor.opacity(0.06),
+                stroke: Color.accentColor.opacity(0.35),
+                style: StrokeStyle(lineWidth: 1, dash: [5, 4])
+            )
+        case let .empty(retry):
+            VStack(spacing: 10) {
+                Image(systemName: "safari")
+                    .font(.system(size: 38))
+                    .foregroundStyle(Color.accentColor)
+                Text("还没有岗位")
+                    .font(.title3.weight(.semibold))
+                Text("公共 API 每天只放出一小份样本，不是全部岗位；条数少不是加载失败。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                Button("重试", action: retry)
+                    .buttonStyle(DiscoverStateButtonStyle())
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 28)
+            .padding(.horizontal, 8)
+        case let .filteredEmpty(sampleCount, totalCount, showAll):
+            VStack(spacing: 10) {
+                Text("今天的样本里没有实习")
+                    .font(.headline)
+                Text("Remotive 公共 API 每天只放出一小份样本，今天 \(sampleCount) 条里 0 条实习。这不是加载失败。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                Button(action: showAll) {
+                    Text("查看全部 \(totalCount) 条岗位")
+                }
+                .buttonStyle(DiscoverStateButtonStyle(maxWidth: .infinity, verticalPadding: 11))
+                Text("手动导入的岗位会出现在这里；也可以点右上角的 ＋ 粘贴一份 JD。明天会有新样本。")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 24)
+            .padding(.horizontal, 8)
+        case let .cacheError(message, retry):
+            VStack(alignment: .leading, spacing: 8) {
+                Label("暂时读不到本地岗位", systemImage: "exclamationmark.triangle")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.orange)
+                Text(message)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Button("重新加载", action: retry)
+                    .font(.subheadline.weight(.semibold))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .stateCardFace(
+                cornerRadius: 14,
+                fill: Color(uiColor: .secondarySystemGroupedBackground)
+            )
+        case let .refreshNotice(prompt, retry):
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                    .padding(.top, 1)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(prompt.title)
+                        .font(.subheadline.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let message = prompt.message, !message.isEmpty {
+                        Text(message)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 8)
+                Button("重试", action: retry)
+                    .font(.subheadline.weight(.semibold))
+            }
+            .padding(12)
+            .stateCardFace(
+                cornerRadius: 14,
+                fill: Color.orange.opacity(0.10),
+                stroke: Color.orange.opacity(0.28)
+            )
+        case let .blockingRefresh(prompt, retry):
+            VStack(spacing: 12) {
+                Image(systemName: "wifi.exclamationmark")
+                    .font(.system(size: 38))
+                    .foregroundStyle(.orange)
+                Text(prompt.title)
+                    .font(.title3.weight(.semibold))
+                if let message = prompt.message, !message.isEmpty {
+                    Text(message)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                Button(action: retry) {
+                    Text("重试")
+                }
+                .buttonStyle(DiscoverStateButtonStyle(prominent: true, verticalPadding: 11))
+                .padding(.top, 4)
+                NavigationLink(value: DiscoverRoute.manualImport) {
+                    Text("粘贴 JD")
+                }
+                .buttonStyle(DiscoverStateButtonStyle(verticalPadding: 11))
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 28)
+            .padding(.horizontal, 12)
+            .stateCardFace(
+                cornerRadius: 18,
+                fill: Color(uiColor: .secondarySystemGroupedBackground)
+            )
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color.accentColor.opacity(0.06))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(
-                    Color.accentColor.opacity(0.35),
-                    style: StrokeStyle(lineWidth: 1, dash: [5, 4])
-                )
-        )
+    }
+}
+
+private struct DiscoverStateButtonStyle: ButtonStyle {
+    var prominent = false
+    var maxWidth: CGFloat? = 280
+    var verticalPadding: CGFloat = 10
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .frame(maxWidth: maxWidth)
+            .padding(.vertical, verticalPadding)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(prominent ? Color.accentColor : Color(uiColor: .secondarySystemFill))
+            )
+            .foregroundStyle(prominent ? AnyShapeStyle(Color.white) : AnyShapeStyle(.primary))
+    }
+}
+
+private extension View {
+    func stateCardFace(
+        cornerRadius: CGFloat,
+        fill: Color,
+        stroke: Color? = nil,
+        style: StrokeStyle = StrokeStyle(lineWidth: 0.5)
+    ) -> some View {
+        self
+            .background(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(fill)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(stroke ?? .clear, style: style)
+            )
     }
 }
 
@@ -463,206 +624,5 @@ struct CompanyInitials: View {
                     .fill(Color(uiColor: .tertiarySystemFill))
             )
             .foregroundStyle(.secondary)
-    }
-}
-
-struct DiscoverSourceBadge: View {
-    let method: JobIntakeMethod
-
-    private var color: Color {
-        method == .remotive ? .secondary : .accentColor
-    }
-
-    var body: some View {
-        Text(method.displayName)
-            .font(.caption2.weight(.bold))
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(Capsule().fill(color.opacity(0.13)))
-            .foregroundStyle(color)
-            .lineLimit(1)
-    }
-}
-
-struct DiscoverEmptyState: View {
-    let retry: () -> Void
-
-    var body: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "safari")
-                .font(.system(size: 38))
-                .foregroundStyle(Color.accentColor)
-            Text("还没有岗位")
-                .font(.title3.weight(.semibold))
-            Text("公共 API 每天只放出一小份样本，不是全部岗位；条数少不是加载失败。")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            Button("重试", action: retry)
-                .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: 280)
-                .padding(.vertical, 10)
-                .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(Color(uiColor: .secondarySystemFill))
-                )
-                .foregroundStyle(.primary)
-                .buttonStyle(.plain)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 28)
-        .padding(.horizontal, 8)
-    }
-}
-
-struct FilteredEmptyState: View {
-    let sampleCount: Int
-    let totalCount: Int
-    let showAll: () -> Void
-
-    var body: some View {
-        VStack(spacing: 10) {
-            Text("今天的样本里没有实习")
-                .font(.headline)
-            Text("Remotive 公共 API 每天只放出一小份样本，今天 \(sampleCount) 条里 0 条实习。这不是加载失败。")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            Button(action: showAll) {
-                Text("查看全部 \(totalCount) 条岗位")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 11)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(Color(uiColor: .secondarySystemFill))
-                    )
-                    .foregroundStyle(.primary)
-            }
-            .buttonStyle(.plain)
-            Text("手动导入的岗位会出现在这里；也可以点右上角的 ＋ 粘贴一份 JD。明天会有新样本。")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 24)
-        .padding(.horizontal, 8)
-    }
-}
-
-struct CacheErrorCard: View {
-    let message: String
-    let retry: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label("暂时读不到本地岗位", systemImage: "exclamationmark.triangle")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.orange)
-            Text(message)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            Button("重新加载", action: retry)
-                .font(.subheadline.weight(.semibold))
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color(uiColor: .secondarySystemGroupedBackground))
-        )
-    }
-}
-
-// MARK: - Refresh prompts
-
-struct RefreshNoticeCard: View {
-    let prompt: DiscoverViewModel.RefreshPrompt
-    let retry: () -> Void
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.orange)
-                .padding(.top, 1)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(prompt.title)
-                    .font(.subheadline.weight(.semibold))
-                    .fixedSize(horizontal: false, vertical: true)
-                if let message = prompt.message, !message.isEmpty {
-                    Text(message)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            Spacer(minLength: 8)
-            Button("重试", action: retry)
-                .font(.subheadline.weight(.semibold))
-        }
-        .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.orange.opacity(0.10))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Color.orange.opacity(0.28), lineWidth: 0.5)
-        )
-    }
-}
-
-struct BlockingRefreshState: View {
-    let prompt: DiscoverViewModel.RefreshPrompt
-    let retry: () -> Void
-
-    var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "wifi.exclamationmark")
-                .font(.system(size: 38))
-                .foregroundStyle(.orange)
-            Text(prompt.title)
-                .font(.title3.weight(.semibold))
-            if let message = prompt.message, !message.isEmpty {
-                Text(message)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-            Button(action: retry) {
-                Text("重试")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: 280)
-                    .padding(.vertical, 11)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(Color.accentColor)
-                    )
-                    .foregroundStyle(Color.white)
-            }
-            .buttonStyle(.plain)
-            .padding(.top, 4)
-
-            NavigationLink(value: DiscoverRoute.manualImport) {
-                Text("粘贴 JD")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: 280)
-                    .padding(.vertical, 11)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(Color(uiColor: .secondarySystemFill))
-                    )
-                    .foregroundStyle(.primary)
-            }
-            .buttonStyle(.plain)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 28)
-        .padding(.horizontal, 12)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(Color(uiColor: .secondarySystemGroupedBackground))
-        )
     }
 }
